@@ -244,6 +244,95 @@ class TestParameterReferences:
             ContainerChannel.model_validate({**_channel(), "environment": environment})
 
 
+class TestEnrollmentApikey:
+    """``{{ enrollment.apikey }}``: the key the platform makes for the enrollment (unitysvc#3210)."""
+
+    SERVICE = {
+        "object": "service:llm-fast",
+        "permissions": ["invoke"],
+        "required": True,
+        "justification": "The app calls a model.",
+    }
+
+    def _report(self, value: str, requests: list[dict[str, Any]] | None) -> Any:
+        channel = ContainerChannel.model_validate(
+            _channel(environment={"web": {"UNITYSVC_API_KEY": value}}, customer_access_requests=requests)
+        )
+        return validate_instance_spec(_compose(), channel=channel)
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "{{ enrollment.apikey }}",
+            "{{enrollment.apikey}}",
+            "{{   enrollment.apikey }}",
+            "Bearer {{ enrollment.apikey }}",
+            "{{ params.PREFIX }}:{{ enrollment.apikey }}",
+        ],
+    )
+    def test_a_channel_environment_may_read_the_key(self, value: str) -> None:
+        assert self._report(value, [self.SERVICE]).ok
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "{{ enrollment.code }}",
+            "{{ enrollment.apikey | upper }}",
+            "{{ enrollment.apikeys }}",
+            "{{ enrollment . apikey }}",
+            "{{ apikey }}",
+            # The backend finds the template in the JSON text, where a newline or tab is not whitespace.
+            "{{\nenrollment.apikey }}",
+            "{{ enrollment.apikey\t}}",
+        ],
+    )
+    def test_other_templates_are_refused(self, value: str) -> None:
+        with pytest.raises(ValidationError, match="the only templates allowed"):
+            ContainerChannel.model_validate(_channel(environment={"web": {"A": value}}))
+
+    @pytest.mark.parametrize(
+        "requests",
+        [
+            None,
+            [],
+            [{**SERVICE, "required": False}],
+            [{"object": "apikey", "required": True, "justification": "A limit.", "limits": {"count_per_day": 1}}],
+        ],
+    )
+    def test_the_key_needs_a_required_access_request(self, requests: list[dict[str, Any]] | None) -> None:
+        report = self._report("{{ enrollment.apikey }}", requests)
+        assert _codes(report) == {"apikey_not_requested"}
+        (issue,) = report.errors
+        assert issue.path == "environment.web.UNITYSVC_API_KEY"
+
+    def test_a_required_resource_request_is_enough(self) -> None:
+        assert self._report("{{ enrollment.apikey }}", [REQUEST]).ok
+
+    def test_compiling_does_not_need_the_channel_s_requests(self) -> None:
+        """The platform compiles with the environment alone, after binding the key."""
+        environment = {"web": {"A": "{{ enrollment.apikey }}"}}
+        compiled = compile_instance_spec(_compose(), {"web": _resources()["web"]}, environment=environment)
+        assert compiled.manifest.services[0].env["A"] == "{{ enrollment.apikey }}"
+
+    def test_the_file_itself_may_not_read_the_key(self) -> None:
+        report = validate_instance_spec(_compose(environment={"A": "{{ enrollment.apikey }}"}))
+        assert "bad_template" in _codes(report)
+
+    def test_the_offering_is_refused_without_a_request(self, tmp_path: Path) -> None:
+        (tmp_path / "compose.yaml").write_text(_compose())
+        environment = {"web": {"UNITYSVC_API_KEY": "{{ enrollment.apikey }}"}}
+        validator = DataValidator(EXAMPLES, SCHEMA_DIR)
+        refused = validator.validate_service(
+            offering=_offering({"base": _channel(environment=environment)}), service_dir=tmp_path
+        )
+        assert any("customer_access_requests" in e for e in refused["offering"])
+        accepted = validator.validate_service(
+            offering=_offering({"base": _channel(environment=environment, customer_access_requests=[self.SERVICE])}),
+            service_dir=tmp_path,
+        )
+        assert accepted["offering"] == []
+
+
 # --- the channel ----------------------------------------------------------------------------------
 
 

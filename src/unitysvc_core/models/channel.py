@@ -401,6 +401,9 @@ _ENV_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # A Compose volume name.
 _VOLUME_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 _PARAM_REFERENCE_RE = re.compile(r"\{\{\s*params\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}")
+# The key the platform makes for the enrollment (unitysvc/unitysvc#3210). Spaces only inside the braces: the
+# backend finds it in the environment's JSON text, where a newline or a tab is not whitespace.
+ENROLLMENT_APIKEY_RE = re.compile(r"\{\{ *enrollment\.apikey *\}\}")
 
 
 class ScratchVolume(BaseModel):
@@ -532,7 +535,9 @@ class ContainerChannel(_ChannelBase):
         description=(
             "Environment values per service of the instance spec, ``{service: {NAME: value}}``. A value may "
             "be, or contain, ``{{ params.NAME }}``: this channel's enrollment parameter, bound when the instance "
-            "starts (unitysvc/unitysvc#3023). Overrides the same name in the spec."
+            "starts (unitysvc/unitysvc#3023); or ``{{ enrollment.apikey }}``: an API key the platform makes for "
+            "the enrollment with what the customer approved of ``customer_access_requests``, so the channel must "
+            "make a required request (unitysvc/unitysvc#3210). Overrides the same name in the spec."
         ),
     )
     volumes: dict[str, ChannelVolume] | None = Field(
@@ -561,8 +566,11 @@ class ContainerChannel(_ChannelBase):
             for key, text in values.items():
                 if not _ENV_NAME_RE.fullmatch(key):
                     raise ValueError(f"{service}.{key}: {key!r} is not a valid environment variable name")
-                if "{{" in _PARAM_REFERENCE_RE.sub("", text):
-                    raise ValueError(f"{service}.{key}: the only template allowed is {{{{ params.NAME }}}}")
+                if "{{" in ENROLLMENT_APIKEY_RE.sub("", _PARAM_REFERENCE_RE.sub("", text)):
+                    raise ValueError(
+                        f"{service}.{key}: the only templates allowed are {{{{ params.NAME }}}} "
+                        "and {{ enrollment.apikey }}"
+                    )
         return value
 
     @field_validator("volumes")
