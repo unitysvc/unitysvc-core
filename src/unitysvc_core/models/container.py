@@ -2,7 +2,8 @@
 
 A container channel is one tier of a service that runs as instances on Kubernetes. A seller does not
 write Kubernetes resources: ``resources`` names a *size* (``"nano"``) for a one-service spec, or the
-size of each service (``{"web": "small", "redis": "nano"}``). The platform owns what a size is
+size of each service (``{"web": "small", "redis": "nano"}``). A size may carry a modifier
+(``"small:resumable"``, :data:`SIZE_MODIFIERS`). The platform owns what a size is
 (its table, which changes without a release of core), resolves each size to a :class:`ResourceSet`
 (``limits``, optionally ``requests``, in Kubernetes' own shape) and compiles the spec with those.
 Core holds no Kubernetes client and no size table: it checks the form of a size name and parses and
@@ -136,14 +137,46 @@ SIZE_RE = re.compile(r"^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$")
 
 Sizes = str | dict[str, str]
 
+#: What a size may carry after a ``:``, as in ``small:resumable``: what the platform *may* do with the
+#: instance. A modifier changes neither what the instance gets nor what it costs, and the scheduler or
+#: an operator may ignore it. Anything that must be delivered, or has its own price, is a size.
+#:
+#: ``resumable``: the instance may be interrupted, and started again here or on another cluster. Only
+#: what it persists comes back.
+SIZE_MODIFIERS = frozenset({"resumable"})
+
+
+def split_size(value: str) -> tuple[str, frozenset[str]]:
+    """``"small:resumable"`` as ``("small", {"resumable"})``; a size alone has no modifiers."""
+    name, *modifiers = value.split(":")
+    return name, frozenset(modifiers)
+
+
+def resource_modifiers(resources: object) -> frozenset[str]:
+    """The modifiers of an instance with these ``resources``: those *every* service's size carries,
+    since the services of an instance run, stop and move together."""
+    values = list(resources.values()) if isinstance(resources, dict) else [resources]
+    if not values or not all(isinstance(value, str) for value in values):
+        return frozenset()
+    return frozenset.intersection(*(split_size(value)[1] for value in values))
+
 
 def check_size(where: str, value: object) -> str:
-    if not isinstance(value, str) or not SIZE_RE.fullmatch(value):
+    """A size name, optionally with modifiers (:data:`SIZE_MODIFIERS`), each once."""
+    name, *modifiers = value.split(":") if isinstance(value, str) else [""]
+    if not SIZE_RE.fullmatch(name):
         raise ValueError(
             f"{where}: {value!r} is not a size name "
             "(lowercase letters, digits and '-', at most 32, like nano or small-2x)"
         )
-    return value
+    if unknown := [modifier for modifier in modifiers if modifier not in SIZE_MODIFIERS]:
+        raise ValueError(
+            f"{where}: {value!r}: {', '.join(repr(m) for m in unknown)} is not a size modifier; "
+            f"known: {', '.join(sorted(SIZE_MODIFIERS))}"
+        )
+    if len(set(modifiers)) != len(modifiers):
+        raise ValueError(f"{where}: {value!r} repeats a modifier")
+    return str(value)
 
 
 def check_sizes(value: object) -> Sizes:
@@ -163,8 +196,8 @@ def check_sizes(value: object) -> Sizes:
 
 
 def service_sizes(resources: Sizes, services: Sequence[str]) -> dict[str, str]:
-    """The size of each service of a spec whose services are ``services``: the one size of a
-    one-service spec, or the map as given. Raises ``ValueError`` when the form does not fit
+    """The size name (without modifiers) of each service of a spec whose services are ``services``:
+    the one size of a one-service spec, or that of each in the map. Raises ``ValueError`` when the form does not fit
     (a size name for several services, a service without a size, a size for a service that is not
     in the spec)."""
     if isinstance(resources, str):
@@ -173,12 +206,12 @@ def service_sizes(resources: Sizes, services: Sequence[str]) -> dict[str, str]:
                 f"the spec has {len(services)} services ({', '.join(services)}): resources must name "
                 'each service\'s size, like {"web": "small", "redis": "nano"}'
             )
-        return {services[0]: resources}
+        return {services[0]: split_size(resources)[0]}
     if extra := [name for name in resources if name not in services]:
         raise ValueError(f"resources names {', '.join(extra)}, which is not a service of the spec")
     if missing := [name for name in services if name not in resources]:
         raise ValueError(f"resources has no size for {', '.join(missing)}")
-    return dict(resources)
+    return {service: split_size(size)[0] for service, size in resources.items()}
 
 
 class ContainerEntry(BaseModel):

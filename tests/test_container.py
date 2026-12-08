@@ -21,7 +21,15 @@ from unitysvc_core.instance_spec import (
     validate_instance_spec,
 )
 from unitysvc_core.models.channel import ContainerChannel, UpstreamAccessConfig
-from unitysvc_core.models.container import ResourceSet, check_resolved, check_sizes, parse_quantity, service_sizes
+from unitysvc_core.models.container import (
+    ResourceSet,
+    check_resolved,
+    check_sizes,
+    parse_quantity,
+    resource_modifiers,
+    service_sizes,
+    split_size,
+)
 from unitysvc_core.models.documents import DocumentData
 from unitysvc_core.models.manifest import NormalizedManifest
 from unitysvc_core.models.probes import validate_probes_text
@@ -1964,3 +1972,55 @@ class TestPersistedVolumes:
         """The agent decodes strictly, with exactly these keys (unitysvc-compute-k8s intent.Persist)."""
         entry = _persisted(_persisting(), {"home": _vol({"mode": "ro", "exclude": ["a"], "uid": 0, "gid": 0})})[0]
         assert set(entry) == {"path", "store", "folder", "mode", "exclude", "uid", "gid"}
+
+
+class TestSizeModifiers:
+    """``small:resumable``: the size, plus what the platform may do with the instance."""
+
+    @pytest.mark.parametrize("value", ["small:resumable", {"web": "small:resumable", "redis": "nano"}])
+    def test_accepted(self, value):
+        assert check_sizes(value) == value
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "small:",
+            ":resumable",
+            "small:resumeable",
+            "small:Resumable",
+            "small:resumable:resumable",
+            "small :resumable",
+        ],
+    )
+    def test_refused(self, value):
+        with pytest.raises(ValueError):
+            check_sizes(value)
+
+    def test_an_unknown_modifier_names_the_known_ones(self):
+        with pytest.raises(ValueError, match="resumable"):
+            check_sizes("small:ssd")
+
+    def test_split(self):
+        assert split_size("small") == ("small", frozenset())
+        assert split_size("small:resumable") == ("small", frozenset({"resumable"}))
+
+    def test_the_size_of_a_service_is_its_name_alone(self):
+        assert service_sizes("small:resumable", ["web"]) == {"web": "small"}
+        assert service_sizes({"web": "small:resumable", "redis": "nano"}, ["web", "redis"]) == {
+            "web": "small",
+            "redis": "nano",
+        }
+
+    @pytest.mark.parametrize(
+        ("resources", "expected"),
+        [
+            ("small", set()),
+            ("small:resumable", {"resumable"}),
+            ({"web": "small:resumable", "redis": "nano:resumable"}, {"resumable"}),
+            ({"web": "small:resumable", "redis": "nano"}, set()),
+            (None, set()),
+            ({}, set()),
+        ],
+    )
+    def test_an_instance_has_what_every_service_has(self, resources, expected):
+        assert resource_modifiers(resources) == expected

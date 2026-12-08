@@ -44,7 +44,17 @@ from .channel import (
     SmtpServer,
     UpstreamAccessConfig,
 )
-from .container import ContainerEntry, ResourceSet, check_resolved, check_sizes, parse_quantity, service_sizes
+from .container import (
+    SIZE_MODIFIERS,
+    ContainerEntry,
+    ResourceSet,
+    check_resolved,
+    check_sizes,
+    parse_quantity,
+    resource_modifiers,
+    service_sizes,
+    split_size,
+)
 from .documents import DocumentData
 from .listing_data import ServiceListingData
 from .listing_v1 import ListingV1
@@ -140,6 +150,9 @@ __all__ = [
     "check_resolved",
     "check_sizes",
     "service_sizes",
+    "SIZE_MODIFIERS",
+    "split_size",
+    "resource_modifiers",
     "parse_quantity",
     "NormalizedManifest",
     "ManifestService",
