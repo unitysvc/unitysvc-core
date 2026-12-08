@@ -524,7 +524,8 @@ class ContainerChannel(_ChannelBase):
     resources: Sizes = Field(
         description=(
             "The size an instance runs on: one size name for a one-service spec, or a map from each service "
-            "name to its size. The platform maps a size to Kubernetes resources and a price."
+            "name to its size. The platform maps a size to Kubernetes resources and a price. A size may end in "
+            "``:resumable``: the platform may interrupt the instance and start it again, possibly elsewhere."
         )
     )
     entries: list[ContainerEntry] | None = Field(
