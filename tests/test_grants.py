@@ -839,6 +839,7 @@ def _resource(kind: str = "chat", permissions: list[str] | None = None, **fields
         _resource("announcement", ["join", "read"]),
         _resource("discussion", ["join", "read", "post"]),
         _resource("support", ["read"]),
+        _resource("support", ["create", "read", "post"]),
     ],
     ids=lambda e: e["options"] + ":" + "+".join(e["permissions"]),
 )
@@ -877,6 +878,10 @@ def test_one_channel_may_request_several_kinds_of_room() -> None:
         ([_resource(options="kind=chat&max_members=0")], "max_members 0 is less than the minimum of 1"),
         ([_resource(options="kind=chat&max_members=many")], "max_members 'many' is not of type 'integer'"),
         ([_resource("support", ["join"], options="kind=support&max_members=5")], "only a room the customer creates"),
+        (
+            [_resource("support", ["create"], options="kind=support&max_members=5")],
+            "only a room the customer creates",
+        ),
         ([_resource(options="kind=chat&max_retention=-1")], "max_retention -1 is less than the minimum of 0"),
         ([_resource(options="kind=chat&max_retention=soon")], "max_retention 'soon' is not of type 'integer'"),
         ([_resource(options="kind=chat&topic=x")], "accepts no option 'topic'"),
