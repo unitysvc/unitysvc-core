@@ -156,9 +156,10 @@ def resource_modifiers(resources: object) -> frozenset[str]:
     """The modifiers of an instance with these ``resources``: those *every* service's size carries,
     since the services of an instance run, stop and move together."""
     values = list(resources.values()) if isinstance(resources, dict) else [resources]
-    if not values or not all(isinstance(value, str) for value in values):
+    names = [value for value in values if isinstance(value, str)]
+    if not names or len(names) != len(values):
         return frozenset()
-    return frozenset.intersection(*(split_size(value)[1] for value in values))
+    return frozenset.intersection(*(split_size(name)[1] for name in names))
 
 
 def check_size(where: str, value: object) -> str:
