@@ -35,8 +35,14 @@ from urllib.parse import urlsplit
 import yaml
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from .grants import parse_options
-from .models.channel import ChannelVolume, ContainerChannel, PersistVolume, ScratchVolume
+from .grants import APIKEY_OBJECT, parse_options
+from .models.channel import (
+    ENROLLMENT_APIKEY_RE,
+    ChannelVolume,
+    ContainerChannel,
+    PersistVolume,
+    ScratchVolume,
+)
 from .models.container import DNS_LABEL_RE, ResourceSet, check_resolved
 from .models.manifest import (
     ManifestHealth,
@@ -101,9 +107,9 @@ _HEALTHCHECK_KEYS = frozenset({"test", "interval", "timeout", "retries", "start_
 _DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$")
 _ENV_NAME_RE = re.compile(r"^[-._a-zA-Z][-._a-zA-Z0-9]*$")
 _INTERPOLATION_RE = re.compile(r"\$(\{[^}]*\}|[A-Za-z_])")
-# A parameter reference belongs in the channel's ``environment``, not in the portable Compose file (which
-# must run as it is with Docker): ``{{ params`` anywhere in the file is refused.
-_PARAM_TEMPLATE_RE = re.compile(r"\{\{\s*params\b")
+# A template belongs in the channel's ``environment``, not in the portable Compose file (which must run as
+# it is with Docker): ``{{ params`` or ``{{ enrollment.apikey`` anywhere in the file is refused.
+_PARAM_TEMPLATE_RE = re.compile(r"\{\{\s*(params|enrollment\.apikey)\b")
 _MAX_DURATION_SECONDS = 86400.0  # far above any bound the agent accepts; keeps float overflow out of ceil()
 _DURATION_RE = re.compile(r"^(?:\d+(?:\.\d+)?(?:us|ms|s|m|h))+$")
 _DURATION_PART_RE = re.compile(r"(\d+(?:\.\d+)?)(us|ms|s|m|h)")
@@ -371,7 +377,7 @@ class _Checker:
         self._channel_context()
 
     def _templates(self, doc: dict[str, Any]) -> None:
-        """``{{ params.NAME }}`` is not allowed in the file: the channel's ``environment`` is where it goes."""
+        """No template is bound in the file: the channel's ``environment`` is where one goes."""
 
         def scan(value: Any, where: str) -> None:
             if isinstance(value, str):
@@ -379,8 +385,8 @@ class _Checker:
                     self.error(
                         "bad_template",
                         where,
-                        "`{{ params.NAME }}` is not allowed in the instance spec: set the value in the channel's "
-                        "`environment`, so the file stays plain Compose",
+                        "`{{ params.NAME }}` and `{{ enrollment.apikey }}` are not allowed in the instance spec: set "
+                        "the value in the channel's `environment`, so the file stays plain Compose",
                     )
             elif isinstance(value, dict):
                 for key, item in value.items():
@@ -754,9 +760,9 @@ class _Checker:
                         self.warn(
                             "interpolation",
                             f"{at}.{key}",
-                            "contains a variable reference, kept as written; only {{ params.NAME }} is bound per "
-                            "instance, how any other secret is bound is not decided yet "
-                            "(unitysvc-core#105, open 4)",
+                            "contains a variable reference, kept as written; only {{ params.NAME }} and "
+                            "{{ enrollment.apikey }} are bound per instance, how any other secret is bound is not "
+                            "decided yet (unitysvc-core#105, open 4)",
                         )
             result[str(service)] = clean
         return result
@@ -1065,11 +1071,35 @@ class _Checker:
             self.warn("ignored_key", "services", "service `networks` are ignored: all services share one network")
 
     # -- the channel
+    def _apikey_requested(self, channel: ContainerChannel) -> None:
+        """A channel that reads ``{{ enrollment.apikey }}`` must make a required access request.
+
+        The platform makes the key from what the customer approved of ``customer_access_requests``, and refuses
+        every start of an enrollment that approved nothing (unitysvc/unitysvc#3210). An ``apikey`` entry only
+        limits the key, so it grants it nothing to call.
+        """
+        if any(
+            entry.get("required") is True and entry.get("object") != APIKEY_OBJECT
+            for entry in channel.customer_access_requests or []
+        ):
+            return
+        for service, values in (channel.environment or {}).items():
+            for name, value in values.items():
+                if ENROLLMENT_APIKEY_RE.search(value):
+                    self.error(
+                        "apikey_not_requested",
+                        f"environment.{service}.{name}",
+                        "reads {{ enrollment.apikey }}, so the channel's `customer_access_requests` must ask the "
+                        "customer for what the key may use, as a required request (for example "
+                        "`service:<name>`); without an approval no key is made and the instance cannot start",
+                    )
+
     def _channel_context(self) -> None:
         channel = self.channel
         names = [s for s in self.ports]
         if channel is None:
             return
+        self._apikey_requested(channel)
         for entry in channel.entries or []:
             at = f"entries.{entry.name}"
             if entry.service not in self.ports:
