@@ -193,9 +193,11 @@ RESOURCE_PREFIX = "resource:"
 # permissions its provisioning grants. The customer creates and owns a chat
 # room; the others are the seller's rooms the customer is admitted to (a
 # private support room, a read-only announcement room, a discussion room).
+# A customer has one support room per service: an enrollment may create it if
+# there is none (unitysvc/unitysvc#3243), and the seller still owns it.
 ROOM_KINDS: dict[str, frozenset[str]] = {
     "chat": frozenset({"create"}),
-    "support": frozenset({"join", "read", "post"}),
+    "support": frozenset({"create", "join", "read", "post"}),
     "announcement": frozenset({"join", "read"}),
     "discussion": frozenset({"join", "read", "post"}),
 }
@@ -647,7 +649,7 @@ def check_resource(where: str, obj: str, permissions: list[str], options: dict[s
         )
     if not set(permissions) <= ROOM_KINDS[kind]:
         raise ValueError(f"{where}.permissions: a {kind} room allows only {sorted(ROOM_KINDS[kind])}")
-    if ROOM_MAX_MEMBERS in options and "create" not in ROOM_KINDS[kind]:
+    if ROOM_MAX_MEMBERS in options and kind != "chat":
         raise ValueError(f"{where}.options.{ROOM_MAX_MEMBERS}: only a room the customer creates takes a member cap")
 
 
