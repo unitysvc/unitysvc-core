@@ -214,6 +214,10 @@ class HttpServer(_Server):
     )
     routing_key: dict[str, Any] | None = Field(default=None, description="Values the gateway routes on, e.g. model")
     upstream_format: str | None = Field(default=None, description="The request format the upstream speaks")
+    read_timeout_ms: int | _Templated | None = Field(
+        default=None,
+        description="How long the gateway waits on this server for response bytes, in ms (gateway default 300000)",
+    )
     request_transformer: RequestTransformer | None = None
     # AWS SigV4 signing (api_key '__sigv4__')
     access_key: _Templated | None = None

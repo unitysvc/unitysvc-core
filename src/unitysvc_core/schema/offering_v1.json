@@ -620,6 +620,22 @@
           "description": "Names of the provider's rate limits this channel consumes",
           "title": "Rate Limit Refs"
         },
+        "read_timeout_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long the gateway waits on this server for response bytes, in ms (gateway default 300000)",
+          "title": "Read Timeout Ms"
+        },
         "region": {
           "anyOf": [
             {
@@ -1718,6 +1734,22 @@
           "description": "Names of the provider's rate limits this channel consumes",
           "title": "Rate Limit Refs"
         },
+        "read_timeout_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long the gateway waits on this server for response bytes, in ms (gateway default 300000)",
+          "title": "Read Timeout Ms"
+        },
         "region": {
           "anyOf": [
             {
@@ -2153,6 +2185,22 @@
           "default": null,
           "description": "Body format sent upstream, e.g. msg",
           "title": "Payload Format"
+        },
+        "read_timeout_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long the gateway waits on this server for response bytes, in ms (gateway default 300000)",
+          "title": "Read Timeout Ms"
         },
         "region": {
           "anyOf": [
