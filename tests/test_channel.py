@@ -79,6 +79,19 @@ class TestServers:
         )
         assert [server.api_key for server in channel.servers] == ["${ secrets.K }", ""]
 
+    def test_read_timeout_is_a_server_field_a_channel_can_default(self) -> None:
+        channel = _channel(
+            {
+                "read_timeout_ms": 120000,
+                "servers": [
+                    {"name": "slow", "base_url": "https://a"},
+                    {"name": "fast", "base_url": "https://b", "read_timeout_ms": 15000},
+                    {"name": "templated", "base_url": "https://c", "read_timeout_ms": "{{ params.timeout }}"},
+                ],
+            }
+        )
+        assert [server.read_timeout_ms for server in channel.servers] == [120000, 15000, "{{ params.timeout }}"]
+
     def test_a_channel_without_connection_fields_has_no_servers(self) -> None:
         # A platform service's channel is routed across its members.
         assert _channel({"description": "Routed by the platform"}).servers == []
