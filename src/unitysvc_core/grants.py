@@ -43,7 +43,9 @@ Three stages (unitysvc/unitysvc#2720):
        "limits": {"count_per_day": 1000}}
 
   A request grants nothing by itself. ``required`` says whether the customer
-  may decline it. Its ``object`` and ``permissions`` are fixed, and so are
+  may decline it. An optional request may say ``"default": true``: the
+  enrollment form starts with it approved, and the customer may still decline
+  it. Without it an optional request starts declined. Its ``object`` and ``permissions`` are fixed, and so are
   its ``options``: the values the seller declares are the values the policy
   holds (unitysvc/unitysvc#2831). An option it does not declare is the
   customer's to set. Its ``limits`` only pre-fill the enrollment form.
@@ -226,7 +228,7 @@ RESOURCES: dict[str, Exports] = {
     "container": Exports({"create": ()}, {}),
 }
 
-_REQUEST_KEYS = frozenset({"object", "permissions", "required", "justification", "options", "limits"})
+_REQUEST_KEYS = frozenset({"object", "permissions", "required", "default", "justification", "options", "limits"})
 _APIKEY_REQUEST_KEYS = frozenset({"object", "required", "justification", "limits"})
 # What a policy entry (an approved request) holds.
 _POLICY_KEYS = frozenset({"object", "permissions", "options", "limits"})
@@ -498,6 +500,7 @@ def validate_access_requests(
                 f"{at}.justification must say why the service needs {obj}; the customer reads it before approving"
             )
         _check_required(at, entry, explicit_required)
+        _check_default(at, entry)
         permissions: list[str] = entry.get("permissions") or []
         if not _strings(permissions) or not all(_PERMISSION_NAME.match(p) for p in permissions):
             raise ValueError(
@@ -538,6 +541,15 @@ def _check_required(at: str, entry: dict[str, Any], explicit: bool) -> None:
             raise ValueError(f"{at}.required must be true or false")
     elif explicit:
         raise ValueError(f"{at}.required must be true or false: say whether the customer may decline it")
+
+
+def _check_default(at: str, entry: dict[str, Any]) -> None:
+    if "default" not in entry:
+        return
+    if not isinstance(entry["default"], bool):
+        raise ValueError(f"{at}.default must be true or false")
+    if entry["default"] and entry.get("required"):
+        raise ValueError(f"{at}.default is for an optional request; a required one is always approved")
 
 
 def _conflict(exports: Exports | None, a: dict[str, str], b: dict[str, str]) -> str | None:

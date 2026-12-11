@@ -72,6 +72,10 @@ def _dep(obj: str = "service:log", **fields: Any) -> dict[str, Any]:
     }
 
 
+def test_an_optional_request_may_start_approved() -> None:
+    _check(_dep(default=True), _dep("service:me", permissions=["read"], default=False))
+
+
 def _check(*entries: dict[str, Any]) -> None:
     validate_access_requests(_WHERE, list(entries), _resolve)
 
@@ -266,6 +270,8 @@ def test_an_empty_list_requests_nothing() -> None:
         ([{k: v for k, v in _dep().items() if k != "justification"}], "justification"),
         ([_dep(justification="  ")], "justification"),
         ([_dep(required="yes")], "required must be"),
+        ([_dep(default="yes")], "default must be"),
+        ([_dep(required=True, default=True)], "default is for an optional request"),
         ([_dep(options={"log_level": "warn"})], "must be a query string"),
         ([_dep(options="cap=1")], "accepts no option 'cap'"),
         ([_dep("service:resp200", options="x=1")], "none"),
