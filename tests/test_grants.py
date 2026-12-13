@@ -34,6 +34,13 @@ _CATALOG: dict[str, dict[str, Any]] = {
         "permissions": {"read": ["GET /profile/*"], "write": ["PUT /profile/*"]},
         "options": _options(profile={"type": "array", "items": {"type": "string", "not": {"const": "*"}}}),
     },
+    "vault": {
+        "permissions": {"read": ["GET /items/*"]},
+        "options": _options(
+            items={"type": "array", "items": {"type": "string"}, "readOnly": True},
+            label={"type": "string"},
+        ),
+    },
     "needs": {"permissions": {"read": ["GET /needs/*"], "write": ["POST /needs", "PUT /needs/*"]}},
     "notify": {"options": _options(max_size={"type": "integer", "minimum": 1, "maximum": 10000})},
     "log": {
@@ -562,6 +569,23 @@ def test_a_declared_option_is_fixed(required: bool) -> None:
             [{"object": "service:ai", "permissions": ["invoke"], "options": "model=labs/llm-premium"}],
             _resolve,
         )
+
+
+def test_a_read_only_option_is_the_requests_alone() -> None:
+    """The customer approves or declines; they cannot add what the export reserves to the seller."""
+    requests = [_dep("service:vault", permissions=["read"], options="items=a")]
+    entry = {"object": "service:vault", "permissions": ["read"]}
+    expected = [{**entry, "options": "items=a"}]
+    for options in ["", "items=a"]:
+        assert build_policy(requests, [{**entry, "options": options}], _resolve) == expected
+    with pytest.raises(ValueError, match=r"fixes it to 'a'"):
+        build_policy(requests, [{**entry, "options": "items=b"}], _resolve)
+    # An option the request leaves unset stays the seller's: the customer cannot fill it in.
+    open_requests = [_dep("service:vault", permissions=["read"])]
+    with pytest.raises(ValueError, match=r"approvals\[0\]\.options\.items: only the service's request sets it"):
+        build_policy(open_requests, [{**entry, "options": "items=b"}], _resolve)
+    # Other options of the same export stay the customer's.
+    assert build_policy(open_requests, [{**entry, "options": "label=x"}], _resolve) == [{**entry, "options": "label=x"}]
 
 
 def test_an_optional_request_with_fixed_options_may_still_be_declined() -> None:

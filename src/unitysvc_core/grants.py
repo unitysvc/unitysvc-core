@@ -48,7 +48,9 @@ Three stages (unitysvc/unitysvc#2720):
   it. Without it an optional request starts declined. Its ``object`` and ``permissions`` are fixed, and so are
   its ``options``: the values the seller declares are the values the policy
   holds (unitysvc/unitysvc#2831). An option it does not declare is the
-  customer's to set. Its ``limits`` only pre-fill the enrollment form.
+  customer's to set, unless the target's ``exports`` mark it ``"readOnly":
+  true``: then only a request sets it (``me``'s ``profile``, ``intents``), and
+  the customer can only approve or decline the grant. Its ``limits`` only pre-fill the enrollment form.
   Several requests may name one object (two kinds of room) if each fixes an
   option to a different value, so an approval says which one it is.
 
@@ -603,6 +605,20 @@ def match_request(
     return fitting[0]
 
 
+def _refuse_read_only(at: str, obj: str, exports: Exports, chosen: dict[str, str], fixed: dict[str, str]) -> None:
+    """Refuse an option the customer sets that its target's ``exports`` mark
+    ``readOnly``: only the seller's request may set it, so the customer can
+    approve or decline the grant but never widen it. A value the request itself
+    fixes is no choice and passes (:func:`match_request` checks it matches)."""
+    properties = exports.options.get("properties", {})
+    for name in sorted(set(chosen) - set(fixed)):
+        if properties.get(name, {}).get("readOnly") is True:
+            raise ValueError(
+                f"{at}.options.{name}: only the service's request sets it; "
+                f"the customer approves or declines {obj}, and cannot add this option"
+            )
+
+
 def _service_wildcard_refusal(at: str, verb: str) -> str:
     return (
         f"{at}: {SERVICE_WILDCARD!r} cannot be {verb}: every service at once is only for keys "
@@ -759,8 +775,11 @@ def build_policy(requests: Any, approvals: Any, resolve: ExportsResolver | None 
         permissions: list[str] = approval.get("permissions") or []
         if not _strings(permissions) or set(permissions) != set(request["permissions"]):
             raise ValueError(f"{at}.permissions: the service requests exactly {request['permissions']}")
+        chosen = parse_options(f"{at}.options", approval.get("options", ""))
+        if exports is not None:
+            _refuse_read_only(at, obj, exports, chosen, fixed)
         # The request's values win over an equal value written another way.
-        options = {**parse_options(f"{at}.options", approval.get("options", "")), **fixed}
+        options = {**chosen, **fixed}
         limits = approval.get("limits", {})
         validate_limits(f"{at}.limits", limits)
         if resource:
