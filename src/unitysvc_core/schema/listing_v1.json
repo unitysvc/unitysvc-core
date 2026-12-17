@@ -261,7 +261,7 @@
         "type": {
           "const": "channel",
           "default": "channel",
-          "description": "channel: a price per channel the request is routed through",
+          "description": "channel: picks the price of the channel the request is routed through",
           "title": "Type",
           "type": "string"
         }

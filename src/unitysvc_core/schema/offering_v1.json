@@ -227,7 +227,7 @@
         "type": {
           "const": "channel",
           "default": "channel",
-          "description": "channel: a price per channel the request is routed through",
+          "description": "channel: picks the price of the channel the request is routed through",
           "title": "Type",
           "type": "string"
         }
@@ -454,7 +454,7 @@
             }
           ],
           "default": null,
-          "description": "What the enrolling customer is asked to approve; see unitysvc_core.grants",
+          "description": "What the enrolling customer is asked to approve",
           "title": "Customer Access Requests"
         },
         "description": {
@@ -483,7 +483,7 @@
             }
           ],
           "default": null,
-          "description": "PROVISIONAL (#105 open 1): the URLs the instance is reached at",
+          "description": "Provisional: the URLs the instance is reached at",
           "title": "Entries"
         },
         "environment": {
@@ -502,7 +502,7 @@
             }
           ],
           "default": null,
-          "description": "Environment values per service of the instance spec, ``{service: {NAME: value}}``. A value may be, or contain, ``{{ params.NAME }}``: this channel's enrollment parameter, bound when the instance starts (unitysvc/unitysvc#3023); or ``{{ enrollment.apikey }}``: an API key the platform makes for the enrollment with what the customer approved of ``customer_access_requests``, so the channel must make a required request (unitysvc/unitysvc#3210). Overrides the same name in the spec.",
+          "description": "Environment values per service of the instance spec, ``{service: {NAME: value}}``. A value may be, or contain, ``{{ params.NAME }}``: this channel's enrollment parameter, bound when the instance starts; or ``{{ enrollment.apikey }}``: an API key the platform makes for the enrollment with what the customer approved of ``customer_access_requests``, so the channel must make a required request. Overrides the same name in the spec.",
           "title": "Environment"
         },
         "headers": {
@@ -662,7 +662,7 @@
             }
           ],
           "default": null,
-          "description": "AWS region for SigV4 signing; optional",
+          "description": "AWS region for SigV4 signing (default us-east-1)",
           "title": "Region"
         },
         "request_formats": {
@@ -934,7 +934,7 @@
             }
           ],
           "default": null,
-          "description": "How each named volume of the instance spec is backed, ``{volume: {type: persist, ...}}`` (unitysvc/unitysvc#3098); ``type`` is ``scratch`` (the default) or ``persist``. Each key must be a top-level volume of the spec. A volume not named here is scratch, so one file can back a channel that persists a volume and one that does not.",
+          "description": "How each named volume of the instance spec is backed, ``{volume: {type: persist, ...}}``; ``type`` is ``scratch`` (the default) or ``persist``. Each key must be a top-level volume of the spec. A volume not named here is scratch, so one file can back a channel that persists a volume and one that does not.",
           "title": "Volumes"
         },
         "weight": {
@@ -1632,7 +1632,7 @@
             }
           ],
           "default": null,
-          "description": "What the enrolling customer is asked to approve; see unitysvc_core.grants",
+          "description": "What the enrolling customer is asked to approve",
           "title": "Customer Access Requests"
         },
         "description": {
@@ -1805,7 +1805,7 @@
             }
           ],
           "default": null,
-          "description": "AWS region for SigV4 signing; optional",
+          "description": "AWS region for SigV4 signing (default us-east-1)",
           "title": "Region"
         },
         "request_formats": {
@@ -1882,7 +1882,7 @@
           "title": "Secret Key"
         },
         "servers": {
-          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when this is empty",
+          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when servers is not given",
           "items": {
             "$ref": "#/$defs/HttpServer"
           },
@@ -2277,7 +2277,7 @@
             }
           ],
           "default": null,
-          "description": "AWS region for SigV4 signing; optional",
+          "description": "AWS region for SigV4 signing (default us-east-1)",
           "title": "Region"
         },
         "request_transformer": {
@@ -2709,7 +2709,7 @@
             }
           ],
           "default": null,
-          "description": "What the enrolling customer is asked to approve; see unitysvc_core.grants",
+          "description": "What the enrolling customer is asked to approve",
           "title": "Customer Access Requests"
         },
         "description": {
@@ -2805,7 +2805,7 @@
           "title": "Request Formats"
         },
         "servers": {
-          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when this is empty",
+          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when servers is not given",
           "items": {
             "$ref": "#/$defs/McpServer"
           },
@@ -3629,7 +3629,7 @@
             }
           ],
           "default": null,
-          "description": "What the enrolling customer is asked to approve; see unitysvc_core.grants",
+          "description": "What the enrolling customer is asked to approve",
           "title": "Customer Access Requests"
         },
         "description": {
@@ -3765,7 +3765,7 @@
           "title": "Secret Key"
         },
         "servers": {
-          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when this is empty",
+          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when servers is not given",
           "items": {
             "$ref": "#/$defs/S3Server"
           },
@@ -4014,7 +4014,7 @@
         "type": {
           "const": "scratch",
           "default": "scratch",
-          "description": "scratch, the default: temporary space whose files are not kept",
+          "description": "scratch, the default: temporary space whose files are not kept once the instance is replaced",
           "title": "Type",
           "type": "string"
         }
@@ -4101,7 +4101,7 @@
             }
           ],
           "default": null,
-          "description": "What the enrolling customer is asked to approve; see unitysvc_core.grants",
+          "description": "What the enrolling customer is asked to approve",
           "title": "Customer Access Requests"
         },
         "description": {
@@ -4215,7 +4215,7 @@
           "title": "Request Formats"
         },
         "servers": {
-          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when this is empty",
+          "description": "The servers the channel reaches. A server field written on the channel itself applies to every server that does not set it, or is the one server when servers is not given",
           "items": {
             "$ref": "#/$defs/SmtpServer"
           },
@@ -4811,7 +4811,7 @@
         }
       ],
       "default": null,
-      "description": "How other services may use this one (what a customer access request can ask for): {\"permissions\": {<name>: [\"<METHOD> /<path>\", ...]}, \"options\": <JSON Schema object of the options a grant may set>, \"options_ui_schema\": <rjsf uiSchema>}. Without permissions, the service exports one, invoke, on every route; with permissions, exactly those (invoke only if declared), so a data service declaring read/write is never reached by invoke or service:*. Omitted: invoke only, no options. See unitysvc_core.grants.",
+      "description": "How other services may use this one (what a customer access request can ask for): {\"permissions\": {<name>: [\"<METHOD> /<path>\", ...]}, \"options\": <JSON Schema object of the options a grant may set>, \"options_ui_schema\": <rjsf uiSchema>}. Without permissions, the service exports one, invoke, on every route; with permissions, exactly those (invoke only if declared), so a data service declaring read/write is never reached by invoke or service:*. Omitted: invoke only, no options.",
       "title": "Exports"
     },
     "instance_spec": {
@@ -4983,7 +4983,7 @@
       "description": "Offering status: draft (skip publish), ready (for review), or deprecated (retired)"
     },
     "summary": {
-      "description": "One-line marketplace summary (max 200 characters) — shown on collapsed catalog rows and cards. Required everywhere, deliberately: the teaser is part of the offering, not an optional garnish. Renames the vestigial ``tagline`` field (unitysvc/unitysvc#1838).",
+      "description": "One-line marketplace summary (max 200 characters) — shown on collapsed catalog rows and cards. Required everywhere, deliberately: the teaser is part of the offering, not an optional garnish. Renames the vestigial ``tagline`` field.",
       "maxLength": 200,
       "title": "Summary",
       "type": "string"

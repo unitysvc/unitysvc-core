@@ -45,7 +45,7 @@
         }
       ],
       "default": null,
-      "description": "Jinja2 template that renders to AccessInterfaceData JSON when populated with service data. Used by admin to auto-generate group-scoped AccessInterfaces.",
+      "description": "Jinja2 template that renders to a user access interface (JSON) when populated with service data. Used by admin to auto-generate group-scoped access interfaces.",
       "title": "Access Interface Data Template"
     },
     "description": {

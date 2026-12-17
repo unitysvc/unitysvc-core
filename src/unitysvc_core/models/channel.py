@@ -230,7 +230,7 @@ class HttpServer(_Server):
         default=None, description="AWS secret access key for SigV4 signing; required when api_key is '__sigv4__'"
     )
     session_token: _Templated | None = Field(default=None, description="AWS session token for SigV4 signing; optional")
-    region: _Templated | None = Field(default=None, description="AWS region for SigV4 signing; optional")
+    region: _Templated | None = Field(default=None, description="AWS region for SigV4 signing (default us-east-1)")
     sigv4_service: str | None = Field(
         default=None,
         description="AWS service name to sign for, e.g. bedrock; required when api_key is '__sigv4__'",
@@ -367,7 +367,7 @@ class _ChannelBase(BaseModel):
         default=None, description="The user access interfaces that reach this channel (display only)"
     )
     customer_access_requests: list[dict[str, Any]] | None = Field(
-        default=None, description="What the enrolling customer is asked to approve; see unitysvc_core.grants"
+        default=None, description="What the enrolling customer is asked to approve"
     )
     params: ChannelParams | None = Field(
         default=None,
@@ -416,7 +416,7 @@ class HttpChannel(_ChannelBase):
     servers: list[HttpServer] = Field(
         default_factory=list,
         description="The servers the channel reaches. A server field written on the channel itself applies to "
-        "every server that does not set it, or is the one server when this is empty",
+        "every server that does not set it, or is the one server when servers is not given",
     )
     request_rules: list[RequestRule] | None = Field(
         default=None,
@@ -440,7 +440,7 @@ class SmtpChannel(_ChannelBase):
     servers: list[SmtpServer] = Field(
         default_factory=list,
         description="The servers the channel reaches. A server field written on the channel itself applies to "
-        "every server that does not set it, or is the one server when this is empty",
+        "every server that does not set it, or is the one server when servers is not given",
     )
 
 
@@ -450,7 +450,7 @@ class S3Channel(_ChannelBase):
     servers: list[S3Server] = Field(
         default_factory=list,
         description="The servers the channel reaches. A server field written on the channel itself applies to "
-        "every server that does not set it, or is the one server when this is empty",
+        "every server that does not set it, or is the one server when servers is not given",
     )
 
 
@@ -460,7 +460,7 @@ class McpChannel(_ChannelBase):
     servers: list[McpServer] = Field(
         default_factory=list,
         description="The servers the channel reaches. A server field written on the channel itself applies to "
-        "every server that does not set it, or is the one server when this is empty",
+        "every server that does not set it, or is the one server when servers is not given",
     )
 
 
@@ -480,7 +480,8 @@ class ScratchVolume(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: Literal["scratch"] = Field(
-        default="scratch", description="scratch, the default: temporary space whose files are not kept"
+        default="scratch",
+        description="scratch, the default: temporary space whose files are not kept once the instance is replaced",
     )
 
 
@@ -607,23 +608,23 @@ class ContainerChannel(_ChannelBase):
         )
     )
     entries: list[ContainerEntry] | None = Field(
-        default=None, description="PROVISIONAL (#105 open 1): the URLs the instance is reached at"
+        default=None, description="Provisional: the URLs the instance is reached at"
     )
     environment: dict[str, dict[str, str]] | None = Field(
         default=None,
         description=(
             "Environment values per service of the instance spec, ``{service: {NAME: value}}``. A value may "
             "be, or contain, ``{{ params.NAME }}``: this channel's enrollment parameter, bound when the instance "
-            "starts (unitysvc/unitysvc#3023); or ``{{ enrollment.apikey }}``: an API key the platform makes for "
+            "starts; or ``{{ enrollment.apikey }}``: an API key the platform makes for "
             "the enrollment with what the customer approved of ``customer_access_requests``, so the channel must "
-            "make a required request (unitysvc/unitysvc#3210). Overrides the same name in the spec."
+            "make a required request. Overrides the same name in the spec."
         ),
     )
     volumes: dict[str, ChannelVolume] | None = Field(
         default=None,
         description=(
-            "How each named volume of the instance spec is backed, ``{volume: {type: persist, ...}}`` "
-            "(unitysvc/unitysvc#3098); ``type`` is ``scratch`` (the default) or ``persist``. Each key must be "
+            "How each named volume of the instance spec is backed, ``{volume: {type: persist, ...}}``"
+            "; ``type`` is ``scratch`` (the default) or ``persist``. Each key must be "
             "a top-level volume of the spec. A volume not named here is scratch, so one file can back a channel "
             "that persists a volume and one that does not."
         ),

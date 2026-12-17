@@ -57,7 +57,7 @@ class ServiceListingData(BaseModel):
     name: str | None = Field(
         default=None,
         max_length=255,
-        description="Name identifier for the service listing (defaults to offering name if not provided)",
+        description="Service identifier (service_name); a listing file must give it",
     )
 
     # Display name for UI (optional - falls back to Service.name derived from offering/listing name)

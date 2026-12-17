@@ -127,13 +127,15 @@ class UsageData(BaseModel):
         default=None, description="Input tokens, charged at a token price's input rate (or its price)"
     )
     cached_input_tokens: int | None = Field(
-        default=None, description="Cached input tokens, charged at cached_input, else at the input rate"
+        default=None, description="Cached input tokens, charged at cached_input, else at the input rate (or its price)"
     )
     output_tokens: int | None = Field(
         default=None, description="Output tokens, charged at a token price's output rate (or its price)"
     )
     total_tokens: int | None = Field(
-        default=None, description="All tokens in one count; used as the input tokens when input_tokens is not given"
+        default=None,
+        description="All tokens in one count; when input_tokens is not given, it is charged as input "
+        "and output_tokens is ignored",
     )
 
     # Token-scaled usage — equivalence group for based_on in tiered/graduated.
@@ -1896,7 +1898,7 @@ class ChannelPriceData(BasePriceData):
     """
 
     type: Literal["channel"] = Field(
-        default="channel", description="channel: a price per channel the request is routed through"
+        default="channel", description="channel: picks the price of the channel the request is routed through"
     )
 
     default: str = Field(

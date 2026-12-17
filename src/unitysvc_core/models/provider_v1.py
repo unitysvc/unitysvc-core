@@ -15,7 +15,7 @@ class ServicesPopulator(BaseModel):
 
     command: str | list[str] | None = Field(
         default=None,
-        description="Command to execute for populating services (string or list of arguments). Comment out to disable.",
+        description="Command to execute for populating services (string or list of arguments)",
     )
     requirements: list[str] | None = Field(
         default=None,

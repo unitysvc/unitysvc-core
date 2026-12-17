@@ -259,7 +259,7 @@
             }
           ],
           "default": null,
-          "description": "Command to execute for populating services (string or list of arguments). Comment out to disable.",
+          "description": "Command to execute for populating services (string or list of arguments)",
           "title": "Command"
         },
         "envs": {

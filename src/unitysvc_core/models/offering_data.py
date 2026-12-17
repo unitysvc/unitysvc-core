@@ -72,8 +72,7 @@ class ServiceOfferingData(BaseModel):
             "One-line marketplace summary (max 200 characters) — shown on "
             "collapsed catalog rows and cards. Required everywhere, "
             "deliberately: the teaser is part of the offering, not an "
-            "optional garnish. Renames the vestigial ``tagline`` field "
-            "(unitysvc/unitysvc#1838)."
+            "optional garnish. Renames the vestigial ``tagline`` field."
         ),
     )
 
@@ -115,8 +114,7 @@ class ServiceOfferingData(BaseModel):
             '"options_ui_schema": <rjsf uiSchema>}. '
             "Without permissions, the service exports one, invoke, on every route; with permissions, "
             "exactly those (invoke only if declared), so a data service declaring read/write is never "
-            "reached by invoke or service:*. Omitted: invoke only, no options. "
-            "See unitysvc_core.grants."
+            "reached by invoke or service:*. Omitted: invoke only, no options."
         ),
     )
 
