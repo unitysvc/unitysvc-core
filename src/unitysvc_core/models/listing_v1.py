@@ -25,7 +25,9 @@ class ListingV1(ServiceListingData):
     model_config = ConfigDict(extra="forbid")
 
     # File-specific fields for validation
-    time_created: datetime
+    time_created: datetime = Field(
+        description="When this file was created; required, though the platform does not read it"
+    )
 
     # listing.name IS the service identifier (service_name) and is REQUIRED.
     # It is the single source of truth — no composition, no fallback to

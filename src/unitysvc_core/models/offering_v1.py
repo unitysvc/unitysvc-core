@@ -28,7 +28,9 @@ class OfferingV1(ServiceOfferingData):
     model_config = ConfigDict(extra="forbid")
 
     # File-specific fields for validation
-    time_created: datetime
+    time_created: datetime = Field(
+        description="When this file was created; required, though the platform does not read it"
+    )
 
     # Static information (optional — not all service types have meaningful details)
     details: dict[str, Any] = Field(  # type: ignore[assignment]
@@ -41,7 +43,11 @@ class OfferingV1(ServiceOfferingData):
     )
 
     # Convenience field for logo (converted to documents during import)
-    logo: str | HttpUrl | None = None
+    logo: str | HttpUrl | None = Field(
+        default=None,
+        description="The service's logo: a path relative to this file, which must exist, or a URL. "
+        "Without one the catalog shows the provider's logo",
+    )
 
     # Convenience field for the instance spec of a container service: a relative
     # path or an https URL (converted to documents["Instance spec"] during import,

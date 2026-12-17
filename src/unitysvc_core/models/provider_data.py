@@ -41,7 +41,7 @@ class ProviderAccountRateLimit(BaseModel):
         max_length=100,
         description=(
             "Seller-scoped rate-limit bucket name. Channels reference this "
-            "name via rate_limit_refs / ops_rate_limit_refs; all matching refs "
+            "name via rate_limit_refs; all matching refs "
             "for the same seller consume the same live gateway bucket."
         ),
     )

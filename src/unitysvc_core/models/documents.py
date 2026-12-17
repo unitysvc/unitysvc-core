@@ -24,7 +24,7 @@ class DocumentData(BaseModel):
     category: DocumentCategoryEnum = Field(description="Document category for organization and filtering")
     meta: dict[str, Any] | None = Field(
         default=None,
-        description="JSON containing operation stats",
+        description="Settings for the document, by category, e.g. an instance spec's format and sha256",
     )
     file_path: str | None = Field(
         default=None,
@@ -34,7 +34,7 @@ class DocumentData(BaseModel):
     external_url: str | None = Field(
         default=None,
         max_length=1000,
-        description="External URL for the document (mutually exclusive with object_key)",
+        description="URL of the document, used instead of file_path",
     )
     sort_order: int = Field(default=0, description="Sort order within category")
     is_active: bool = Field(default=True, description="Whether document is active")

@@ -123,55 +123,95 @@ class UsageData(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     # Token-based usage (for LLMs) — used by TokenPriceData's split pricing
-    input_tokens: int | None = None
-    cached_input_tokens: int | None = None  # For providers with discounted cached token rates
-    output_tokens: int | None = None
-    total_tokens: int | None = None  # Alternative to input/output for unified pricing
+    input_tokens: int | None = Field(
+        default=None, description="Input tokens, charged at a token price's input rate (or its price)"
+    )
+    cached_input_tokens: int | None = Field(
+        default=None, description="Cached input tokens, charged at cached_input, else at the input rate"
+    )
+    output_tokens: int | None = Field(
+        default=None, description="Output tokens, charged at a token price's output rate (or its price)"
+    )
+    total_tokens: int | None = Field(
+        default=None, description="All tokens in one count; used as the input tokens when input_tokens is not given"
+    )
 
     # Token-scaled usage — equivalence group for based_on in tiered/graduated.
     # (input_tokens/output_tokens remain separate for TokenPriceData.)
-    one_token: int | None = None
-    one_thousand_tokens: float | None = None
-    one_million_tokens: float | None = None
+    one_token: int | None = Field(default=None, description="Tokens; converts to the other token units")
+    one_thousand_tokens: float | None = Field(
+        default=None, description="Tokens, in thousands; converts to the other token units"
+    )
+    one_million_tokens: float | None = Field(
+        default=None, description="Tokens, in millions; converts to the other token units"
+    )
 
     # Time-based usage — set whichever unit you have.
     # These form an equivalence group; cross-unit conversion is automatic.
-    seconds: float | None = None  # backward compat alias for one_second
-    one_second: float | None = None
-    one_minute: float | None = None
-    one_hour: float | None = None
-    one_day: float | None = None
-    one_month: float | None = None  # 30 days (2,592,000 seconds)
+    seconds: float | None = Field(default=None, description="Duration in seconds; the same as one_second")
+    one_second: float | None = Field(default=None, description="Duration in seconds; converts to the other time units")
+    one_minute: float | None = Field(default=None, description="Duration in minutes; converts to the other time units")
+    one_hour: float | None = Field(default=None, description="Duration in hours; converts to the other time units")
+    one_day: float | None = Field(default=None, description="Duration in days; converts to the other time units")
+    one_month: float | None = Field(
+        default=None, description="Duration in 30-day months; converts to the other time units"
+    )
 
     # Data-based usage — equivalence group for bandwidth/storage pricing.
-    one_byte: float | None = None
-    one_kilobyte: float | None = None
-    one_megabyte: float | None = None
-    one_gigabyte: float | None = None
+    one_byte: float | None = Field(default=None, description="Data in bytes; converts to the other data units")
+    one_kilobyte: float | None = Field(
+        default=None, description="Data in kilobytes of 1024 bytes; converts to the other data units"
+    )
+    one_megabyte: float | None = Field(
+        default=None, description="Data in megabytes of 1024 kilobytes; converts to the other data units"
+    )
+    one_gigabyte: float | None = Field(
+        default=None, description="Data in gigabytes of 1024 megabytes; converts to the other data units"
+    )
 
     # Names the GATEWAY actually ships (usage_event.lua), kept as aliases so they
     # survive ``extra="ignore"``. ``images_generated`` and ``duration_seconds``
     # join their equivalence groups below; the byte counters deliberately do
     # NOT — see DataPriceData.based_on.
-    images_generated: int | None = None
-    duration_seconds: float | None = None
-    bytes_in: int | None = None
-    bytes_out: int | None = None
+    images_generated: int | None = Field(
+        default=None, description="Images generated, as the gateway reports them; counts as count"
+    )
+    duration_seconds: float | None = Field(
+        default=None, description="Duration in seconds, as the gateway reports it; the same as one_second"
+    )
+    bytes_in: int | None = Field(
+        default=None, description="Bytes in; a data price with based_on bytes_in or bytes_total charges them"
+    )
+    bytes_out: int | None = Field(
+        default=None, description="Bytes out; a data price charges them by default (based_on bytes_out or bytes_total)"
+    )
 
     # Character-based usage (text-to-speech and similar).
     # ``characters`` is what providers actually report — DashScope's TTS answers
     # ``usage: {"characters": N}`` — and is the group's base unit, the way
     # ``seconds`` is for time.
-    characters: int | None = None
-    one_character: int | None = None
-    one_thousand_characters: float | None = None
-    one_million_characters: float | None = None
+    characters: int | None = Field(
+        default=None, description="Characters, as providers report them; the same as one_character"
+    )
+    one_character: int | None = Field(default=None, description="Characters; converts to the other character units")
+    one_thousand_characters: float | None = Field(
+        default=None, description="Characters, in thousands; converts to the other character units"
+    )
+    one_million_characters: float | None = Field(
+        default=None, description="Characters, in millions; converts to the other character units"
+    )
 
     # Count-based usage (images, steps, requests)
     # count + scaled variants form an equivalence group.
-    count: int | None = None
-    one_thousand: float | None = None
-    one_million: float | None = None
+    count: int | None = Field(
+        default=None, description="Number of items, such as images or steps; image and step prices charge it"
+    )
+    one_thousand: float | None = Field(
+        default=None, description="Items, in thousands; converts to count and one_million"
+    )
+    one_million: float | None = Field(
+        default=None, description="Items, in millions; converts to count and one_thousand"
+    )
 
 
 # ============================================================================
@@ -423,7 +463,11 @@ class TokenPriceData(BasePriceData):
     (e.g., "0.50") to avoid floating-point precision issues.
     """
 
-    type: Literal["one_million_tokens", "one_thousand_tokens", "one_token"] = "one_million_tokens"
+    type: Literal["one_million_tokens", "one_thousand_tokens", "one_token"] = Field(
+        default="one_million_tokens",
+        description="The token unit the prices are per: one_million_tokens (the default), one_thousand_tokens "
+        "or one_token",
+    )
 
     # Summary price for marketplace comparison and sorting.
     # For unified pricing: this is the only price field needed.
@@ -431,7 +475,7 @@ class TokenPriceData(BasePriceData):
     # If not set, the backend auto-computes during ingestion.
     price: PriceStr | None = Field(
         default=None,
-        description="Summary price per million tokens for marketplace comparison. "
+        description="Summary price per unit of type, for marketplace comparison. "
         "For unified pricing, this is the billing rate. "
         "For separate input/output pricing, this is a representative price for sorting/filtering.",
     )
@@ -439,15 +483,15 @@ class TokenPriceData(BasePriceData):
     # Separate input/output pricing (for billing)
     input: PriceStr | None = Field(
         default=None,
-        description="Price per million input tokens",
+        description="Price of input tokens, per unit of type",
     )
     cached_input: PriceStr | None = Field(
         default=None,
-        description="Price per million cached input tokens (optional, for discounted cached rates)",
+        description="Price of cached input tokens, per unit of type; the input price when omitted",
     )
     output: PriceStr | None = Field(
         default=None,
-        description="Price per million output tokens",
+        description="Price of output tokens, per unit of type",
     )
 
     @model_validator(mode="after")
@@ -568,7 +612,11 @@ class TimePriceData(BasePriceData):
     (e.g., "0.006") to avoid floating-point precision issues.
     """
 
-    type: Literal["one_second", "one_minute", "one_hour", "one_day", "one_month"] = "one_second"
+    type: Literal["one_second", "one_minute", "one_hour", "one_day", "one_month"] = Field(
+        default="one_second",
+        description="The time unit price is per (default one_second; one_month is 30 days); usage in any "
+        "time unit is converted",
+    )
 
     price: PriceStr = Field(
         description="Price per one unit of the specified type",
@@ -613,7 +661,7 @@ class ImagePriceData(BasePriceData):
     (e.g., "0.04") to avoid floating-point precision issues.
     """
 
-    type: Literal["image"] = "image"
+    type: Literal["image"] = Field(default="image", description="image: a price per image generated")
 
     price: PriceStr = Field(
         description="Price per image",
@@ -657,7 +705,7 @@ class StepPriceData(BasePriceData):
     (e.g., "0.001") to avoid floating-point precision issues.
     """
 
-    type: Literal["step"] = "step"
+    type: Literal["step"] = Field(default="step", description="step: a price per step, such as a diffusion step")
 
     price: PriceStr = Field(
         description="Price per step/iteration",
@@ -708,7 +756,10 @@ class DataPriceData(BasePriceData):
     property of the price rather than an accident of the payload.
     """
 
-    type: Literal["one_byte", "one_kilobyte", "one_megabyte", "one_gigabyte"] = "one_megabyte"
+    type: Literal["one_byte", "one_kilobyte", "one_megabyte", "one_gigabyte"] = Field(
+        default="one_megabyte",
+        description="The data unit price is per (default one_megabyte); a kilobyte is 1024 bytes",
+    )
 
     based_on: Literal["bytes_out", "bytes_in", "bytes_total"] = Field(
         default="bytes_out",
@@ -779,7 +830,9 @@ class CountPriceData(BasePriceData):
     their own dedicated classes (``ImagePriceData``, ``StepPriceData``).
     """
 
-    type: Literal["one_thousand", "one_million"] = "one_thousand"
+    type: Literal["one_thousand", "one_million"] = Field(
+        default="one_thousand", description="The count unit price is per: one_thousand (the default) or one_million"
+    )
 
     price: PriceStr = Field(
         description="Price per one unit of the specified type",
@@ -829,7 +882,9 @@ class CharacterPriceData(BasePriceData):
     "per 1M images" resolve against each other's usage.
     """
 
-    type: Literal["one_character", "one_thousand_characters", "one_million_characters"] = "one_million_characters"
+    type: Literal["one_character", "one_thousand_characters", "one_million_characters"] = Field(
+        default="one_million_characters", description="The character unit price is per (default one_million_characters)"
+    )
 
     price: PriceStr = Field(
         description="Price per one unit of the specified type",
@@ -901,7 +956,9 @@ class RevenueSharePriceData(BasePriceData):
     precision issues.
     """
 
-    type: Literal["revenue_share"] = "revenue_share"
+    type: Literal["revenue_share"] = Field(
+        default="revenue_share", description="revenue_share: a percentage of what the customer is charged"
+    )
 
     percentage: PercentageStr = Field(
         description="Percentage of customer charge that goes to the seller (0-100)",
@@ -945,7 +1002,7 @@ class ConstantPriceData(BasePriceData):
     Price can be positive (charge) or negative (discount/credit).
     """
 
-    type: Literal["constant"] = "constant"
+    type: Literal["constant"] = Field(default="constant", description="constant: a fixed amount, whatever the usage")
 
     price: AmountStr = Field(
         description="Fixed price (positive for charge, negative for discount)",
@@ -1012,7 +1069,9 @@ class BaseCostPriceData(BasePriceData):
         {"type": "multiply", "factor": "1.2", "base": {"type": "base_cost"}}
     """
 
-    type: Literal["base_cost"] = "base_cost"
+    type: Literal["base_cost"] = Field(
+        default="base_cost", description="base_cost: what the platform pays to run the container channel's size"
+    )
 
     def effective_price(self) -> EffectivePrice | None:
         """The platform's summary ``price``, per month, when it has filled it in; else unknown.
@@ -1080,7 +1139,7 @@ class AddPriceData(BasePriceData):
         }
     """
 
-    type: Literal["add"] = "add"
+    type: Literal["add"] = Field(default="add", description="add: the sum of prices")
 
     prices: list[dict[str, Any]] = Field(
         description="List of pricing components to sum together",
@@ -1141,7 +1200,7 @@ class MultiplyPriceData(BasePriceData):
         }
     """
 
-    type: Literal["multiply"] = "multiply"
+    type: Literal["multiply"] = Field(default="multiply", description="multiply: base times factor")
 
     factor: PriceStr = Field(
         description="Multiplication factor (e.g., '0.70' for 70%)",
@@ -1210,7 +1269,7 @@ class MaxPriceData(BasePriceData):
         }
     """
 
-    type: Literal["max"] = "max"
+    type: Literal["max"] = Field(default="max", description="max: the highest of the prices that apply")
 
     prices: list[dict[str, Any]] = Field(
         description="List of pricing components — the highest result is used",
@@ -1272,7 +1331,7 @@ class MinPriceData(BasePriceData):
         }
     """
 
-    type: Literal["min"] = "min"
+    type: Literal["min"] = Field(default="min", description="min: the lowest of the prices that apply")
 
     prices: list[dict[str, Any]] = Field(
         description="List of pricing components — the lowest result is used",
@@ -1333,7 +1392,7 @@ class FirstPriceData(BasePriceData):
         }
     """
 
-    type: Literal["first"] = "first"
+    type: Literal["first"] = Field(default="first", description="first: the first of the prices that applies")
 
     prices: list[dict[str, Any]] = Field(
         description="List of pricing components — the first successful result is used",
@@ -1583,7 +1642,7 @@ class ExprPriceData(BasePriceData):
         }
     """
 
-    type: Literal["expr"] = "expr"
+    type: Literal["expr"] = Field(default="expr", description="expr: an arithmetic expression over the usage")
 
     expr: str = Field(
         description="Arithmetic expression using usage metrics (e.g., 'input_tokens / 1000000 * 2.5')",
@@ -1647,7 +1706,9 @@ class TieredPriceData(BasePriceData):
     If request_count is 5000, the price is $80.00 (falls in 1001-10000 tier).
     """
 
-    type: Literal["tiered"] = "tiered"
+    type: Literal["tiered"] = Field(
+        default="tiered", description="tiered: the tier that based_on falls in prices all of the usage"
+    )
 
     based_on: str = Field(
         description="Metric for tier selection: 'request_count', 'customer_charge', or UsageData field",
@@ -1736,7 +1797,9 @@ class GraduatedPriceData(BasePriceData):
         - Total = $42.00
     """
 
-    type: Literal["graduated"] = "graduated"
+    type: Literal["graduated"] = Field(
+        default="graduated", description="graduated: each tier's units are charged at that tier's unit_price"
+    )
 
     based_on: str = Field(
         description="Metric for graduated calc: 'request_count', 'customer_charge', or UsageData field",
@@ -1832,7 +1895,9 @@ class ChannelPriceData(BasePriceData):
         }
     """
 
-    type: Literal["channel"] = "channel"
+    type: Literal["channel"] = Field(
+        default="channel", description="channel: a price per channel the request is routed through"
+    )
 
     default: str = Field(
         description="Channel name evaluated when the request's channel is unknown or unset. "
