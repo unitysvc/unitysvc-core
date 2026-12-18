@@ -135,6 +135,7 @@
         "type": {
           "const": "add",
           "default": "add",
+          "description": "add: the sum of prices",
           "title": "Type",
           "type": "string"
         }
@@ -191,6 +192,7 @@
         "type": {
           "const": "base_cost",
           "default": "base_cost",
+          "description": "base_cost: what the platform pays to run the container channel's size",
           "title": "Type",
           "type": "string"
         }
@@ -259,6 +261,7 @@
         "type": {
           "const": "channel",
           "default": "channel",
+          "description": "channel: picks the price of the channel the request is routed through",
           "title": "Type",
           "type": "string"
         }
@@ -307,6 +310,7 @@
         },
         "type": {
           "default": "one_million_characters",
+          "description": "The character unit price is per (default one_million_characters)",
           "enum": [
             "one_character",
             "one_thousand_characters",
@@ -360,6 +364,7 @@
         "type": {
           "const": "constant",
           "default": "constant",
+          "description": "constant: a fixed amount, whatever the usage",
           "title": "Type",
           "type": "string"
         }
@@ -407,6 +412,7 @@
         },
         "type": {
           "default": "one_thousand",
+          "description": "The count unit price is per: one_thousand (the default) or one_million",
           "enum": [
             "one_thousand",
             "one_million"
@@ -492,6 +498,7 @@
         },
         "type": {
           "default": "one_megabyte",
+          "description": "The data unit price is per (default one_megabyte); a kilobyte is 1024 bytes",
           "enum": [
             "one_byte",
             "one_kilobyte",
@@ -570,7 +577,7 @@
             }
           ],
           "default": null,
-          "description": "External URL for the document (mutually exclusive with object_key)",
+          "description": "URL of the document, used instead of file_path",
           "title": "External Url"
         },
         "file_path": {
@@ -610,7 +617,7 @@
             }
           ],
           "default": null,
-          "description": "JSON containing operation stats",
+          "description": "Settings for the document, by category, e.g. an instance spec's format and sha256",
           "title": "Meta"
         },
         "mime_type": {
@@ -696,6 +703,7 @@
         "type": {
           "const": "expr",
           "default": "expr",
+          "description": "expr: an arithmetic expression over the usage",
           "title": "Type",
           "type": "string"
         }
@@ -762,6 +770,7 @@
         "type": {
           "const": "first",
           "default": "first",
+          "description": "first: the first of the prices that applies",
           "title": "Type",
           "type": "string"
         }
@@ -832,6 +841,7 @@
         "type": {
           "const": "graduated",
           "default": "graduated",
+          "description": "graduated: each tier's units are charged at that tier's unit_price",
           "title": "Type",
           "type": "string"
         }
@@ -910,6 +920,7 @@
         "type": {
           "const": "image",
           "default": "image",
+          "description": "image: a price per image generated",
           "title": "Type",
           "type": "string"
         }
@@ -986,6 +997,7 @@
         "type": {
           "const": "max",
           "default": "max",
+          "description": "max: the highest of the prices that apply",
           "title": "Type",
           "type": "string"
         }
@@ -1071,6 +1083,7 @@
         "type": {
           "const": "min",
           "default": "min",
+          "description": "min: the lowest of the prices that apply",
           "title": "Type",
           "type": "string"
         }
@@ -1138,6 +1151,7 @@
         "type": {
           "const": "multiply",
           "default": "multiply",
+          "description": "multiply: base times factor",
           "title": "Type",
           "type": "string"
         }
@@ -1230,6 +1244,7 @@
         "type": {
           "const": "revenue_share",
           "default": "revenue_share",
+          "description": "revenue_share: a percentage of what the customer is charged",
           "title": "Type",
           "type": "string"
         }
@@ -1278,6 +1293,7 @@
         "type": {
           "const": "step",
           "default": "step",
+          "description": "step: a price per step, such as a diffusion step",
           "title": "Type",
           "type": "string"
         }
@@ -1348,6 +1364,7 @@
         "type": {
           "const": "tiered",
           "default": "tiered",
+          "description": "tiered: the tier that based_on falls in prices all of the usage",
           "title": "Type",
           "type": "string"
         }
@@ -1396,6 +1413,7 @@
         },
         "type": {
           "default": "one_second",
+          "description": "The time unit price is per (default one_second; one_month is 30 days); usage in any time unit is converted",
           "enum": [
             "one_second",
             "one_minute",
@@ -1427,7 +1445,7 @@
             }
           ],
           "default": null,
-          "description": "Price per million cached input tokens (optional, for discounted cached rates)",
+          "description": "Price of cached input tokens, per unit of type; the input price when omitted",
           "title": "Cached Input"
         },
         "description": {
@@ -1453,7 +1471,7 @@
             }
           ],
           "default": null,
-          "description": "Price per million input tokens",
+          "description": "Price of input tokens, per unit of type",
           "title": "Input"
         },
         "output": {
@@ -1466,7 +1484,7 @@
             }
           ],
           "default": null,
-          "description": "Price per million output tokens",
+          "description": "Price of output tokens, per unit of type",
           "title": "Output"
         },
         "price": {
@@ -1479,7 +1497,7 @@
             }
           ],
           "default": null,
-          "description": "Summary price per million tokens for marketplace comparison. For unified pricing, this is the billing rate. For separate input/output pricing, this is a representative price for sorting/filtering.",
+          "description": "Summary price per unit of type, for marketplace comparison. For unified pricing, this is the billing rate. For separate input/output pricing, this is a representative price for sorting/filtering.",
           "title": "Price"
         },
         "reference": {
@@ -1497,6 +1515,7 @@
         },
         "type": {
           "default": "one_million_tokens",
+          "description": "The token unit the prices are per: one_million_tokens (the default), one_thousand_tokens or one_token",
           "enum": [
             "one_million_tokens",
             "one_thousand_tokens",
@@ -1697,6 +1716,7 @@
       "description": "Listing status: draft (skip publish), ready (ready for admin review), or deprecated (retired)"
     },
     "time_created": {
+      "description": "When this file was created; required, though the platform does not read it",
       "format": "date-time",
       "title": "Time Created",
       "type": "string"

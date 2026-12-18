@@ -180,7 +180,7 @@ class RequestRule(BaseModel):
         description='A Lua expression evaluated by the gateway, e.g. header["x-github-event"] == "ping"; '
         "absent means every request",
     )
-    respond: RuleResponse
+    respond: RuleResponse = Field(description="The response the gateway answers with when the rule holds")
 
     @field_validator("when")
     @classmethod
@@ -210,7 +210,8 @@ class HttpServer(_Server):
     base_url: _Templated = Field(description="Upstream base URL")
     api_key: _Templated | None = Field(
         default=None,
-        description="A secret reference, or one of '', '__strip__', '__forward__', '__sigv4__'",
+        description="A secret reference, a writeOnly enrollment parameter as {{ params.NAME }}, "
+        "or one of '', '__strip__', '__forward__', '__sigv4__'",
     )
     routing_key: dict[str, Any] | None = Field(default=None, description="Values the gateway routes on, e.g. model")
     upstream_format: str | None = Field(default=None, description="The request format the upstream speaks")
@@ -218,66 +219,104 @@ class HttpServer(_Server):
         default=None,
         description="How long the gateway waits on this server for response bytes, in ms (gateway default 300000)",
     )
-    request_transformer: RequestTransformer | None = None
+    request_transformer: RequestTransformer | None = Field(
+        default=None, description="How the gateway rewrites a request before sending it to this server"
+    )
     # AWS SigV4 signing (api_key '__sigv4__')
-    access_key: _Templated | None = None
-    secret_key: _Templated | None = None
-    session_token: _Templated | None = None
-    region: _Templated | None = None
-    sigv4_service: str | None = None
+    access_key: _Templated | None = Field(
+        default=None, description="AWS access key ID for SigV4 signing; required when api_key is '__sigv4__'"
+    )
+    secret_key: _Templated | None = Field(
+        default=None, description="AWS secret access key for SigV4 signing; required when api_key is '__sigv4__'"
+    )
+    session_token: _Templated | None = Field(default=None, description="AWS session token for SigV4 signing; optional")
+    region: _Templated | None = Field(default=None, description="AWS region for SigV4 signing (default us-east-1)")
+    sigv4_service: str | None = Field(
+        default=None,
+        description="AWS service name to sign for, e.g. bedrock; required when api_key is '__sigv4__'",
+    )
     # Delivery to an HTTP endpoint (smtp-gateway, notify)
-    method: str | None = None
+    method: str | None = Field(default=None, description="HTTP method for requests to this server")
     payload_format: _Templated | None = Field(default=None, description="Body format sent upstream, e.g. msg")
     auth_mode: str | None = Field(default=None, description="forward, static, customer_token or none")
-    auth_token: _Templated | None = None
-    headers: dict[str, _Templated] | None = None
-    max_message_bytes: int | _Templated | None = None
-    tls_verify: bool | _Templated | None = None
+    auth_token: _Templated | None = Field(default=None, description="Token used with auth_mode to authenticate")
+    headers: dict[str, _Templated] | None = Field(default=None, description="Extra HTTP headers for this server")
+    max_message_bytes: int | _Templated | None = Field(default=None, description="Largest message size, in bytes")
+    tls_verify: bool | _Templated | None = Field(
+        default=None, description="Whether to verify this server's TLS certificate"
+    )
     # notify://smtp delivery
-    smtp_target: _Templated | None = None
-    smtp_host: _Templated | None = None
-    smtp_port: int | _Templated | None = None
-    smtp_tls: bool | _Templated | None = None
-    smtp_username: _Templated | None = None
-    smtp_password: _Templated | None = None
-    mail_from: _Templated | None = None
-    mail_to: _Templated | None = None
+    smtp_target: _Templated | None = Field(
+        default=None,
+        description="notify://smtp with auth_mode forward: the route on the platform's SMTP gateway to deliver "
+        "through; required in that mode",
+    )
+    smtp_host: _Templated | None = Field(
+        default=None,
+        description="notify://smtp with auth_mode static: the SMTP server to deliver to; required in that mode, "
+        "and it may not be the platform's own SMTP gateway",
+    )
+    smtp_port: int | _Templated | None = Field(default=None, description="Port of smtp_host (default 587)")
+    smtp_tls: bool | _Templated | None = Field(
+        default=None, description="TLS mode for smtp_host: starttls (the default), ssl or none"
+    )
+    smtp_username: _Templated | None = Field(
+        default=None, description="Login name for smtp_host; without it the message is sent without logging in"
+    )
+    smtp_password: _Templated | None = Field(default=None, description="Login password for smtp_host")
+    mail_from: _Templated | None = Field(
+        default=None, description="notify://smtp: the sender when the message names none"
+    )
+    mail_to: _Templated | None = Field(
+        default=None, description="notify://smtp: the recipient when the message names none"
+    )
 
 
 class SmtpServer(_Server):
     """An SMTP relay."""
 
-    host: _Templated
-    port: int | _Templated | None = None
-    username: _Templated | None = None
-    password: _Templated | None = None
-    tls: bool | _Templated | None = None
+    host: _Templated = Field(description="Host name of the SMTP relay")
+    port: int | _Templated | None = Field(default=None, description="Port of the relay")
+    username: _Templated | None = Field(default=None, description="Login name at the relay")
+    password: _Templated | None = Field(default=None, description="Login password at the relay")
+    tls: bool | _Templated | None = Field(default=None, description="TLS setting for the connection to the relay")
     to: _Templated | None = Field(default=None, description="Recipient that replaces the message's own")
 
 
 class S3Server(_Server):
     """An S3-compatible bucket."""
 
-    bucket: _Templated
-    region: _Templated | None = None
-    s3_endpoint: _Templated | None = None
-    access_key: _Templated | None = None
-    secret_key: _Templated | None = None
-    session_token: _Templated | None = None
+    bucket: _Templated = Field(description="Name of the upstream bucket")
+    region: _Templated | None = Field(default=None, description="Region of the bucket")
+    s3_endpoint: _Templated | None = Field(
+        default=None, description="Endpoint URL of the S3-compatible store that holds the bucket"
+    )
+    access_key: _Templated | None = Field(default=None, description="Access key ID for the bucket")
+    secret_key: _Templated | None = Field(default=None, description="Secret access key for the bucket")
+    session_token: _Templated | None = Field(default=None, description="Session token for the bucket; optional")
     base_path: _Templated | None = Field(default=None, description="Key prefix inside the bucket")
-    addressing_style: Literal["path", "virtual"] | None = None
-    proxy_mode: Literal["proxy", "redirect"] | None = None
+    addressing_style: Literal["path", "virtual"] | None = Field(
+        default=None, description="S3 addressing style for the bucket: path or virtual"
+    )
+    proxy_mode: Literal["proxy", "redirect"] | None = Field(
+        default=None, description="How the gateway serves objects: proxy or redirect"
+    )
 
 
 class McpServer(_Server):
     """A remote MCP server (streamable HTTP)."""
 
-    base_url: _Templated
-    auth_mode: str | None = Field(default=None, description="customer_token, forward, static or none")
-    api_key: _Templated | None = None
-    credential: _Templated | None = None
-    headers: dict[str, _Templated] | None = None
-    allowed_hosts: list[str] | None = None
+    base_url: _Templated = Field(description="URL of the upstream MCP server")
+    auth_mode: str | None = Field(default=None, description="none, seller_token or customer_token")
+    api_key: _Templated | None = Field(
+        default=None, description="The upstream credential; must be a secret reference, never a literal key"
+    )
+    credential: _Templated | None = Field(
+        default=None,
+        description="'caller_api_key' forwards the caller's own UnitySVC key upstream; first-party services only",
+    )
+    headers: dict[str, _Templated] | None = Field(default=None, description="Extra HTTP headers for this server")
+    allowed_hosts: list[str] | None = Field(default=None, description="Host names allowed for this server")
 
 
 # Derived by the platform. An app with no channel at all (an external app,
@@ -312,8 +351,13 @@ class _ChannelBase(BaseModel):
         default=None,
         description="Normally derived by the platform; declare 'enrollable' to state it",
     )
-    description: str | None = None
-    is_active: bool = True
+    description: str | None = Field(
+        default=None, description="Text shown to customers about this channel where the service says how to use it"
+    )
+    is_active: bool = Field(
+        default=True,
+        description="false turns the channel off without deleting it: it is no longer routed, shown or enrollable",
+    )
     sort_order: int | None = Field(default=None, description="Channel rank, lowest first")
     request_formats: list[str] | None = Field(default=None, description="Request formats the channel serves")
     rate_limit_refs: list[str] | None = Field(
@@ -323,9 +367,12 @@ class _ChannelBase(BaseModel):
         default=None, description="The user access interfaces that reach this channel (display only)"
     )
     customer_access_requests: list[dict[str, Any]] | None = Field(
-        default=None, description="What the enrolling customer is asked to approve; see unitysvc_core.grants"
+        default=None, description="What the enrolling customer is asked to approve"
     )
-    params: ChannelParams | None = None
+    params: ChannelParams | None = Field(
+        default=None,
+        description="The enrollment parameters the channel asks the customer for, read as {{ params.NAME }}",
+    )
 
     # The server type of this channel's protocol; set by each subclass.
     server_model: ClassVar[builtins.type[_Server]] = _Server
@@ -365,8 +412,12 @@ class _ChannelBase(BaseModel):
 
 class HttpChannel(_ChannelBase):
     server_model: ClassVar[builtins.type[_Server]] = HttpServer
-    access_method: Literal["http"] = "http"
-    servers: list[HttpServer] = Field(default_factory=list)
+    access_method: Literal["http"] = Field(default="http", description="http, the default: an HTTP upstream")
+    servers: list[HttpServer] = Field(
+        default_factory=list,
+        description="The servers the channel reaches. A server field written on the channel itself applies to "
+        "every server that does not set it, or is the one server when servers is not given",
+    )
     request_rules: list[RequestRule] | None = Field(
         default=None,
         min_length=1,
@@ -385,20 +436,32 @@ class HttpChannel(_ChannelBase):
 
 class SmtpChannel(_ChannelBase):
     server_model: ClassVar[builtins.type[_Server]] = SmtpServer
-    access_method: Literal["smtp"]
-    servers: list[SmtpServer] = Field(default_factory=list)
+    access_method: Literal["smtp"] = Field(description="smtp: an SMTP relay")
+    servers: list[SmtpServer] = Field(
+        default_factory=list,
+        description="The servers the channel reaches. A server field written on the channel itself applies to "
+        "every server that does not set it, or is the one server when servers is not given",
+    )
 
 
 class S3Channel(_ChannelBase):
     server_model: ClassVar[builtins.type[_Server]] = S3Server
-    access_method: Literal["s3"]
-    servers: list[S3Server] = Field(default_factory=list)
+    access_method: Literal["s3"] = Field(description="s3: an S3-compatible bucket")
+    servers: list[S3Server] = Field(
+        default_factory=list,
+        description="The servers the channel reaches. A server field written on the channel itself applies to "
+        "every server that does not set it, or is the one server when servers is not given",
+    )
 
 
 class McpChannel(_ChannelBase):
     server_model: ClassVar[builtins.type[_Server]] = McpServer
-    access_method: Literal["mcp"]
-    servers: list[McpServer] = Field(default_factory=list)
+    access_method: Literal["mcp"] = Field(description="mcp: a remote MCP server")
+    servers: list[McpServer] = Field(
+        default_factory=list,
+        description="The servers the channel reaches. A server field written on the channel itself applies to "
+        "every server that does not set it, or is the one server when servers is not given",
+    )
 
 
 _ENV_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -416,7 +479,10 @@ class ScratchVolume(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["scratch"] = "scratch"
+    type: Literal["scratch"] = Field(
+        default="scratch",
+        description="scratch, the default: temporary space whose files are not kept once the instance is replaced",
+    )
 
 
 class PersistVolume(BaseModel):
@@ -431,7 +497,9 @@ class PersistVolume(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["persist"]
+    type: Literal["persist"] = Field(
+        description="persist: the files outlive the instance, kept in the customer's storage or home"
+    )
 
     source: str | None = Field(
         default=None,
@@ -450,7 +518,9 @@ class PersistVolume(BaseModel):
     uid: int | None = Field(
         default=None, ge=0, le=MAX_OWNER, strict=True, description="Owner of the restored files; with gid, or neither"
     )
-    gid: int | None = Field(default=None, ge=0, le=MAX_OWNER, strict=True)
+    gid: int | None = Field(
+        default=None, ge=0, le=MAX_OWNER, strict=True, description="Group of the restored files; with uid, or neither"
+    )
 
     @field_validator("source")
     @classmethod
@@ -523,8 +593,13 @@ class ContainerChannel(_ChannelBase):
     """
 
     server_model: ClassVar[builtins.type[_Server]] = HttpServer
-    access_method: Literal["container"]
-    servers: list[HttpServer] = Field(default_factory=list)
+    access_method: Literal["container"] = Field(
+        description="container: the channel runs the offering's instance spec; always enrollable"
+    )
+    servers: list[HttpServer] = Field(
+        default_factory=list,
+        description="Optional HTTP servers the gateway reaches for this channel, as on an http channel",
+    )
     resources: Sizes = Field(
         description=(
             "The size an instance runs on: one size name for a one-service spec, or a map from each service "
@@ -533,23 +608,23 @@ class ContainerChannel(_ChannelBase):
         )
     )
     entries: list[ContainerEntry] | None = Field(
-        default=None, description="PROVISIONAL (#105 open 1): the URLs the instance is reached at"
+        default=None, description="Provisional: the URLs the instance is reached at"
     )
     environment: dict[str, dict[str, str]] | None = Field(
         default=None,
         description=(
             "Environment values per service of the instance spec, ``{service: {NAME: value}}``. A value may "
             "be, or contain, ``{{ params.NAME }}``: this channel's enrollment parameter, bound when the instance "
-            "starts (unitysvc/unitysvc#3023); or ``{{ enrollment.apikey }}``: an API key the platform makes for "
+            "starts; or ``{{ enrollment.apikey }}``: an API key the platform makes for "
             "the enrollment with what the customer approved of ``customer_access_requests``, so the channel must "
-            "make a required request (unitysvc/unitysvc#3210). Overrides the same name in the spec."
+            "make a required request. Overrides the same name in the spec."
         ),
     )
     volumes: dict[str, ChannelVolume] | None = Field(
         default=None,
         description=(
-            "How each named volume of the instance spec is backed, ``{volume: {type: persist, ...}}`` "
-            "(unitysvc/unitysvc#3098); ``type`` is ``scratch`` (the default) or ``persist``. Each key must be "
+            "How each named volume of the instance spec is backed, ``{volume: {type: persist, ...}}``"
+            "; ``type`` is ``scratch`` (the default) or ``persist``. Each key must be "
             "a top-level volume of the spec. A volume not named here is scratch, so one file can back a channel "
             "that persists a volume and one that does not."
         ),
@@ -624,6 +699,8 @@ ChannelConfig = Annotated[
 
 class UpstreamAccessConfig(RootModel[dict[str, ChannelConfig]]):
     """An offering's channels, keyed by channel name."""
+
+    root: dict[str, ChannelConfig] = Field(description="The offering's channels, keyed by channel name")
 
     @field_validator("root")
     @classmethod

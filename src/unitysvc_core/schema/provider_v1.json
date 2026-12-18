@@ -62,7 +62,7 @@
             }
           ],
           "default": null,
-          "description": "External URL for the document (mutually exclusive with object_key)",
+          "description": "URL of the document, used instead of file_path",
           "title": "External Url"
         },
         "file_path": {
@@ -102,7 +102,7 @@
             }
           ],
           "default": null,
-          "description": "JSON containing operation stats",
+          "description": "Settings for the document, by category, e.g. an instance spec's format and sha256",
           "title": "Meta"
         },
         "mime_type": {
@@ -181,7 +181,7 @@
           "type": "integer"
         },
         "name": {
-          "description": "Seller-scoped rate-limit bucket name. Channels reference this name via rate_limit_refs / ops_rate_limit_refs; all matching refs for the same seller consume the same live gateway bucket.",
+          "description": "Seller-scoped rate-limit bucket name. Channels reference this name via rate_limit_refs; all matching refs for the same seller consume the same live gateway bucket.",
           "maxLength": 100,
           "minLength": 1,
           "title": "Name",
@@ -259,7 +259,7 @@
             }
           ],
           "default": null,
-          "description": "Command to execute for populating services (string or list of arguments). Comment out to disable.",
+          "description": "Command to execute for populating services (string or list of arguments)",
           "title": "Command"
         },
         "envs": {
@@ -373,6 +373,7 @@
         }
       ],
       "default": null,
+      "description": "The provider's logo: a path relative to this file, which must exist, or a URL. The catalog shows it for a service whose offering has no logo",
       "title": "Logo"
     },
     "name": {
@@ -421,7 +422,8 @@
           "type": "null"
         }
       ],
-      "default": null
+      "default": null,
+      "description": "A command that generates this provider's service files, for the seller's own tooling; the platform does not read it"
     },
     "status": {
       "$ref": "#/$defs/ProviderStatusEnum",
@@ -448,6 +450,7 @@
       "title": "Terms Of Service"
     },
     "time_created": {
+      "description": "When this file was created; required, though the platform does not read it",
       "format": "date-time",
       "title": "Time Created",
       "type": "string"

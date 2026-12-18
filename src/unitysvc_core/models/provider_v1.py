@@ -15,7 +15,7 @@ class ServicesPopulator(BaseModel):
 
     command: str | list[str] | None = Field(
         default=None,
-        description="Command to execute for populating services (string or list of arguments). Comment out to disable.",
+        description="Command to execute for populating services (string or list of arguments)",
     )
     requirements: list[str] | None = Field(
         default=None,
@@ -42,13 +42,23 @@ class ProviderV1(ProviderData):
     model_config = ConfigDict(extra="forbid")
 
     # File-specific fields for validation
-    time_created: datetime
+    time_created: datetime = Field(
+        description="When this file was created; required, though the platform does not read it"
+    )
 
     # How to automatically populate service data, if available
-    services_populator: ServicesPopulator | None = None
+    services_populator: ServicesPopulator | None = Field(
+        default=None,
+        description="A command that generates this provider's service files, for the seller's own tooling; "
+        "the platform does not read it",
+    )
 
     # Convenience fields for logo and terms of service (converted to documents during import)
-    logo: str | HttpUrl | None = None
+    logo: str | HttpUrl | None = Field(
+        default=None,
+        description="The provider's logo: a path relative to this file, which must exist, or a URL. "
+        "The catalog shows it for a service whose offering has no logo",
+    )
 
     terms_of_service: None | str | HttpUrl = Field(
         default=None,

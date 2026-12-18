@@ -117,9 +117,9 @@ class ServiceGroupData(BaseModel):
     access_interface_data_template: str | None = Field(
         default=None,
         description=(
-            "Jinja2 template that renders to AccessInterfaceData JSON when "
+            "Jinja2 template that renders to a user access interface (JSON) when "
             "populated with service data. Used by admin to auto-generate "
-            "group-scoped AccessInterfaces."
+            "group-scoped access interfaces."
         ),
     )
 
