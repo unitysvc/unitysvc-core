@@ -573,7 +573,7 @@ def validate_listing_gateway_base_urls(
 ) -> list[str]:
     """Validate ``${API_GATEWAY_BASE_URL}/...`` base_urls.
 
-    A **platform service**'s listing (``platform_service=True``) follows its own
+    A **pooled service**'s listing (``platform_service=True``) follows its own
     rule instead: see :func:`validate_platform_listing_base_urls`.
 
     The gateway base_url is intentionally left almost unconstrained: a provider
@@ -650,18 +650,18 @@ def validate_listing_gateway_base_urls(
     return errors
 
 
-# A platform service is published from ``platform-services/<provider>/<name>/``
+# A pooled service is published from ``pooled-services/<provider>/<name>/``
 # (unitysvc#2569); its listing is the only one allowed a ``/p`` address.
-PLATFORM_SERVICES_DIRNAME = "platform-services"
+POOLED_SERVICES_DIRNAME = "pooled-services"
 
 # Same grammar the platform enforces at publish time.
 _PLATFORM_BASE_URL_RE = re.compile(r"^\$\{API_GATEWAY_BASE_URL\}/p/(?P<route>[a-z0-9][a-z0-9_-]*)$")
 
 
 def validate_platform_listing_base_urls(user_access_interfaces: dict[str, Any] | None) -> list[str]:
-    """Validate a platform service listing's ``/p`` address.
+    """Validate a pooled service listing's ``/p`` address.
 
-    A platform service is called at ``${API_GATEWAY_BASE_URL}/p/<route>``, which
+    A pooled service is called at ``${API_GATEWAY_BASE_URL}/p/<route>``, which
     ordinary listings may not use (single-letter prefixes are reserved). Its
     listing must declare that address and nothing else:
 
@@ -681,7 +681,7 @@ def validate_platform_listing_base_urls(user_access_interfaces: dict[str, Any] |
         or not all(isinstance(v, dict) for v in user_access_interfaces.values())
     ):
         return [
-            "user_access_interfaces: a platform service must declare its "
+            "user_access_interfaces: a pooled service must declare its "
             "'${API_GATEWAY_BASE_URL}/p/<route>' address (an object of interface objects keyed by name)"
         ]
 
@@ -692,7 +692,7 @@ def validate_platform_listing_base_urls(user_access_interfaces: dict[str, Any] |
         match = _PLATFORM_BASE_URL_RE.match(base_url) if isinstance(base_url, str) else None
         if match is None:
             errors.append(
-                f"user_access_interfaces.{iface_name}.base_url: a platform service's base_url must be "
+                f"user_access_interfaces.{iface_name}.base_url: a pooled service's base_url must be "
                 f"exactly '${{API_GATEWAY_BASE_URL}}/p/<route>', got {base_url!r}"
             )
         else:

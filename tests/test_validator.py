@@ -1731,9 +1731,9 @@ class TestSvcpassDisposition:
         assert errors and "secrets reference format" in errors[0]
 
 
-class TestPlatformServiceListingFile:
+class TestPooledServiceListingFile:
     """``DataValidator`` applies the ``/p`` rule to listings under
-    ``platform-services/`` and the reserved-prefix rule everywhere else (#2569)."""
+    ``pooled-services/`` and the reserved-prefix rule everywhere else (#2569)."""
 
     @staticmethod
     def _write(path: Path, base_url: str) -> Path:
@@ -1755,12 +1755,12 @@ class TestPlatformServiceListingFile:
         _, errors = validator.validate_data_file(path, schema_name="listing_v1", check_name_consistency=False)
         return [e for e in errors if "base_url" in e]
 
-    def test_platform_service_listing_may_use_p(self, schema_dir, tmp_path):
-        path = self._write(tmp_path / "platform-services/labs/demo/listing.json", "${API_GATEWAY_BASE_URL}/p/llm")
+    def test_pooled_service_listing_may_use_p(self, schema_dir, tmp_path):
+        path = self._write(tmp_path / "pooled-services/labs/demo/listing.json", "${API_GATEWAY_BASE_URL}/p/llm")
         assert self._gateway_errors(DataValidator(tmp_path, schema_dir), path) == []
 
-    def test_platform_service_listing_must_use_p(self, schema_dir, tmp_path):
-        path = self._write(tmp_path / "platform-services/labs/demo/listing.json", "${API_GATEWAY_BASE_URL}/llm")
+    def test_pooled_service_listing_must_use_p(self, schema_dir, tmp_path):
+        path = self._write(tmp_path / "pooled-services/labs/demo/listing.json", "${API_GATEWAY_BASE_URL}/llm")
         errors = self._gateway_errors(DataValidator(tmp_path, schema_dir), path)
         assert len(errors) == 1 and "/p/<route>" in errors[0]
 

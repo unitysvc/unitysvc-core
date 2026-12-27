@@ -1079,15 +1079,15 @@ class DataValidator:
         elif schema_name == "listing_v1":
             offering = self._load_sibling_offering(file_path)
             provider_name = self._resolve_provider_name(file_path)
-            from .models.validators import PLATFORM_SERVICES_DIRNAME
+            from .models.validators import POOLED_SERVICES_DIRNAME
 
-            # A listing under platform-services/ is a platform service: its
+            # A listing under pooled-services/ is a pooled service: its
             # address is /p, which every other listing is refused.
             try:
                 parts = file_path.resolve().relative_to(self.data_dir.resolve()).parts
             except ValueError:
                 parts = file_path.parts
-            platform_service = PLATFORM_SERVICES_DIRNAME in parts[:-1]
+            platform_service = POOLED_SERVICES_DIRNAME in parts[:-1]
 
         errors = self._validate_data(
             data,
@@ -1129,8 +1129,8 @@ class DataValidator:
                 file references and read ``.j2`` document sources. Without it,
                 relative references are checked only for their form, and only
                 documents already carrying ``file_content`` count as content.
-            platform_service: The listing is a platform service (addressed at
-                ``/p``), as a listing under ``platform-services/`` is.
+            platform_service: The listing is a pooled service (addressed at
+                ``/p``), as a listing under ``pooled-services/`` is.
 
         Returns:
             ``{"provider": [...], "offering": [...], "listing": [...]}`` errors

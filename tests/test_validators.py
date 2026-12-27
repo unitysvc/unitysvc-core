@@ -636,7 +636,7 @@ class TestValidateMcpOffering:
 
 
 class TestPlatformListingBaseUrls:
-    """A platform service's listing declares exactly its ``/p`` address (#2569)."""
+    """A pooled service's listing declares exactly its ``/p`` address (#2569)."""
 
     @staticmethod
     def _p(*base_urls: str, routing_key=None) -> dict:

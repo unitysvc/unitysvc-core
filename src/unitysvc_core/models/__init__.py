@@ -115,7 +115,7 @@ from .service_group_data import (
     validate_service_group,
 )
 from .validators import (
-    PLATFORM_SERVICES_DIRNAME,
+    POOLED_SERVICES_DIRNAME,
     SUPPORTED_SERVICE_OPTIONS,
     suggest_valid_name,
     validate_listing_gateway_base_urls,
@@ -245,7 +245,7 @@ __all__ = [
     "validate_service_identifier",
     "validate_service_options",
     "validate_s3_gateway_alias",
-    "PLATFORM_SERVICES_DIRNAME",
+    "POOLED_SERVICES_DIRNAME",
     "validate_listing_gateway_base_urls",
     "validate_platform_listing_base_urls",
     "validate_listing_s3_base_urls",
