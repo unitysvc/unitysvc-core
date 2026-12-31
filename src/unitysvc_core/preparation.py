@@ -24,13 +24,12 @@ import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Any, Protocol
-from urllib.parse import quote, unquote
+from typing import Any, Protocol, cast
+from urllib.parse import unquote
 
 import mistune
 from jinja2 import TemplateSyntaxError
 from jinja2.sandbox import ImmutableSandboxedEnvironment
-from mistune.renderers.markdown import MarkdownRenderer
 
 from .grants import ExportsResolver
 from .instance_spec import expand_instance_spec
@@ -286,57 +285,97 @@ def convert_convenience_fields_to_documents(
 # Markdown references
 # ---------------------------------------------------------------------------
 
+# Where a destination can be written. Some of these are only shown as code; the
+# Markdown parser decides which are links (see ``_markdown_links``).
+_DESTINATIONS = (
+    # Inline links and images: ``](dest`` or ``](<dest>``.
+    re.compile(r"\]\([ \t\n]*(?P<dest><[^<>\n]*>|(?:[^\s()<>]|\([^\s()]*\))+)"),
+    # Reference definitions, also inside blockquotes.
+    re.compile(r"\]:[ \t]*(?:\n[ \t]*(?:>[ \t]*)*)?(?P<dest><[^<>\n]*>|[^\s<>]+)"),
+    # HTML ``src`` attributes.
+    re.compile(r"""\bsrc=(?P<quote>["'])(?P<dest>.*?)(?P=quote)""", re.IGNORECASE),
+)
 _HTML_IMG_SRC = re.compile(r'<img\s[^>]*\bsrc=["\']([^"\']+)["\']', re.IGNORECASE)
+_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
-class _LocalRefExtractor(MarkdownRenderer):
-    """mistune renderer that collects local image and link paths."""
+def _markdown_links(text: str) -> list[tuple[int, int, str]]:
+    """``(start, end, path)`` of every local image or link destination in ``text``.
 
-    def __init__(self) -> None:
-        super().__init__()
-        self.paths: list[str] = []
+    Each candidate is replaced by a marker and the result is parsed once: a
+    marker that comes back as a link, an image or an ``<img>`` source was one,
+    and a marker inside code or a comment was not. Discovery and rewriting both
+    use this list, so they cannot disagree.
+    """
+    spans: dict[int, int] = {}
+    for pattern in _DESTINATIONS:
+        for match in pattern.finditer(text):
+            start, end = match.span("dest")
+            if text[start:end].startswith("<") and text[start:end].endswith(">"):
+                start, end = start + 1, end - 1
+            if start < end:
+                spans[start] = end
+    candidates: list[tuple[int, int]] = []
+    for start, end in sorted(spans.items()):
+        if not candidates or start >= candidates[-1][1]:
+            candidates.append((start, end))
 
-    def image(self, token: dict[str, Any], state: Any) -> str:
-        src = token.get("attrs", {}).get("url", "")
-        if src and not src.startswith(("http://", "https://", S3_PLACEHOLDER)):
-            self.paths.append(unquote(src))
-        return super().image(token, state)
+    marked, last = [], 0
+    for index, (start, end) in enumerate(candidates):
+        marked += [text[last:start], f"mdref{index}x"]
+        last = end
+    marked.append(text[last:])
 
-    def link(self, token: dict[str, Any], state: Any) -> str:
-        href = token.get("attrs", {}).get("url", "")
-        if href and not href.startswith(("http://", "https://", "#", "mailto:", S3_PLACEHOLDER)):
-            if "." in Path(href).name or "/" in href:
-                self.paths.append(unquote(href))
-        return super().link(token, state)
+    kinds: dict[int, set[str]] = {}
+
+    def note(url: str, kind: str) -> None:
+        if found := re.fullmatch(r"mdref(\d+)x", url):
+            kinds.setdefault(int(found.group(1)), set()).add(kind)
+
+    def walk(tokens: list[dict[str, Any]]) -> None:
+        for token in tokens:
+            if token["type"] in ("image", "link"):
+                note(token.get("attrs", {}).get("url", ""), token["type"])
+            elif token["type"] in ("inline_html", "block_html"):
+                for match in _HTML_IMG_SRC.finditer(_HTML_COMMENT.sub("", token.get("raw", ""))):
+                    note(match.group(1), "image")
+            walk(token.get("children") or [])
+
+    # The "ast" renderer returns the token list, never a string.
+    walk(cast(list[dict[str, Any]], mistune.create_markdown(renderer="ast")("".join(marked))))
+
+    links = []
+    for index, (start, end) in enumerate(candidates):
+        written = text[start:end]
+        path = unquote(written)
+        if index not in kinds or written.startswith(("http://", "https://", S3_PLACEHOLDER)):
+            continue
+        if "image" not in kinds[index]:
+            # A link is a file only if it looks like one.
+            if written.startswith(("#", "mailto:")) or not ("." in Path(path).name or "/" in path):
+                continue
+        links.append((start, end, path))
+    return links
 
 
 def markdown_local_refs(text: str) -> list[str]:
-    """The local image and link paths in ``text`` (Markdown syntax and ``<img>`` tags), each once."""
-    extractor = _LocalRefExtractor()
-    mistune.create_markdown(renderer=extractor)(text)
-    for match in _HTML_IMG_SRC.finditer(text):
-        src = match.group(1)
-        if not src.startswith(("http://", "https://", S3_PLACEHOLDER)):
-            extractor.paths.append(src)
-    return list(dict.fromkeys(extractor.paths))
+    """The local image and link paths in ``text`` (Markdown syntax and ``<img>`` tags), each once.
+
+    Code and comments are not read.
+    """
+    return list(dict.fromkeys(path for _, _, path in _markdown_links(text)))
 
 
 def rewrite_markdown_refs(text: str, urls: dict[str, str]) -> str:
     """Replace each referenced path in ``text`` with its new URL.
 
-    Covers every form :func:`markdown_local_refs` finds: inline links with or
-    without a title or angle brackets, reference definitions and ``src=``
-    attributes. Only the destination changes.
+    Only the destinations of actual links and images change, so titles,
+    reference labels and code are left as written. ``urls`` is keyed by the
+    paths :func:`markdown_local_refs` returns.
     """
-    for ref, url in urls.items():
-        # The text may hold the path as written or percent-encoded.
-        written = "|".join(re.escape(form) for form in dict.fromkeys((ref, quote(ref))))
-        for pattern in (
-            rf"(\]\([ \t\n]*<?)(?:{written})(?=>?(?:[ \t\n]+[\"'(]|[ \t\n]*\)))",
-            rf"(?m)(^ {{0,3}}\[[^\]\n]+\]:[ \t]*\n?[ \t]*<?)(?:{written})(?=>?(?:[ \t\r]|$))",
-            rf"(\bsrc=[\"'])(?:{written})(?=[\"'])",
-        ):
-            text = re.sub(pattern, r"\g<1>" + url.replace("\\", r"\\"), text)
+    for start, end, path in reversed(_markdown_links(text)):
+        if path in urls:
+            text = text[:start] + urls[path] + text[end:]
     return text
 
 

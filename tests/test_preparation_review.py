@@ -84,3 +84,47 @@ def test_a_file_name_that_markdown_encodes_is_still_attached(tmp_path: Path) -> 
     names = sorted(a.file_name for a in prepared.documents.values())
     assert names == ["diagrám.png", "t.md"]
     assert "(diagrám.png)" not in next(a for a in prepared.documents.values() if a.file_name == "t.md").content.decode()
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "```markdown\n![Diagram](diagram.png)\n```",
+        "~~~\n![Diagram](diagram.png)\n~~~",
+        "Write `![Diagram](diagram.png)` to show it.",
+        "Text\n\n    ![Diagram](diagram.png)",
+        "> ```\n> ![Diagram](diagram.png)\n> ```",
+        '```html\n<img src="diagram.png">\n```',
+        '`<img src="diagram.png">`',
+        '<!-- <img src="diagram.png"> -->',
+    ],
+)
+def test_links_shown_in_code_are_left_alone(tmp_path: Path, code: str) -> None:
+    # Beside a real image the code stays byte for byte; alone it collects nothing.
+    prepared = _prepare(tmp_path, {"t.md": f"![D](diagram.png)\n\n{code}\n", "diagram.png": "png"}, {"T": "t.md"})
+    text = next(a for a in prepared.documents.values() if a.file_name == "t.md").content.decode()
+    assert text.startswith("![D]($") and text.endswith(f"\n\n{code}\n"), text
+
+
+@pytest.mark.parametrize("code", ['```html\n<img src="diagram.png">\n```', "`![D](diagram.png)`"])
+def test_a_file_mentioned_only_in_code_is_not_collected(tmp_path: Path, code: str) -> None:
+    prepared = _prepare(tmp_path, {"t.md": code, "diagram.png": "png"}, {"T": "t.md"})
+    assert [a.file_name for a in prepared.documents.values()] == ["t.md"]
+    assert next(iter(prepared.documents.values())).content.decode() == code
+
+
+@pytest.mark.parametrize(
+    ("source", "destination"),
+    [
+        ("![D](img%20(1).png)", "img%20(1).png"),
+        ("> ![D][id]\n>\n> [id]: <img (1).png>\n", "<img (1).png>"),
+        ("[![D](img%20(1).png)](img%20(1).png)", "img%20(1).png"),
+    ],
+)
+def test_every_collected_file_is_linked(tmp_path: Path, source: str, destination: str) -> None:
+    prepared = _prepare(tmp_path, {"t.md": source, "img (1).png": "png"}, {"T": "t.md"})
+    by_name = {a.file_name: (key, a) for key, a in prepared.documents.items()}
+    assert sorted(by_name) == ["img (1).png", "t.md"]
+    text = by_name["t.md"][1].content.decode()
+    assert by_name["img (1).png"][0] in text
+    assert destination.strip("<>") not in text
