@@ -1,0 +1,17 @@
+{
+  "documents": {
+    "Check": {
+      "category": "connectivity_test",
+      "file_path": "../../../docs/shared.sh.j2",
+      "mime_type": "bash"
+    }
+  },
+  "name": "acme/pool",
+  "status": "ready",
+  "user_access_interfaces": {
+    "api": {
+      "access_method": "http",
+      "base_url": "${API_GATEWAY_BASE_URL}/p/acme/pool"
+    }
+  }
+}

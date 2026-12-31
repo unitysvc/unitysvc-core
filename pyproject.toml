@@ -23,6 +23,8 @@ dependencies = [
   "jsonschema>=4.18",
   "jinja2",
   "tomli-w",
+  # Local references in Markdown documents (unitysvc_core.preparation).
+  "mistune>=3.0",
   # Presets exposed under $<fn> sentinels that load_data_file expands
   # transparently after parse + override-merge. The actual set of
   # recognised sentinel keys is discovered dynamically from

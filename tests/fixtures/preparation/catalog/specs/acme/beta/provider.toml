@@ -1,0 +1,5 @@
+name = "acme"
+display_name = "Acme"
+contact_email = "ops@acme.example"
+homepage = "https://acme.example"
+status = "ready"

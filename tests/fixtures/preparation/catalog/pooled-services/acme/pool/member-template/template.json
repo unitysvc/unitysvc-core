@@ -1,0 +1,11 @@
+{
+  "display_name": "Join",
+  "listing_template_file": "my-listing.json.j2",
+  "parameters_schema": {
+    "type": "object"
+  },
+  "schema": "old",
+  "service_type": "llm",
+  "time_created": "old",
+  "version": "1"
+}
