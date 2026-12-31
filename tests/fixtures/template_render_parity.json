@@ -1,0 +1,784 @@
+{
+  "bodies": [
+    {
+      "body": "{{ cycler.__init__.__globals__.os.getpid() }}",
+      "error": "t: only the ['endswith', 'lower', 'lstrip', 'rsplit', 'rstrip', 'split', 'startswith', 'strip', 'upper'] methods may be called in templates"
+    },
+    {
+      "body": "{{ ''.__class__.__mro__ }}",
+      "error": "t: template error — access to attribute '__class__' of 'str' object is unsafe."
+    },
+    {
+      "body": "{% for i in x %}{% endfor %}",
+      "error": "t: For is not allowed in templates"
+    },
+    {
+      "body": "{% macro f() %}x{% endmacro %}{{ f() }}",
+      "error": "t: Macro is not allowed in templates"
+    },
+    {
+      "body": "{% include 'a' %}",
+      "error": "t: Include is not allowed in templates"
+    },
+    {
+      "body": "{% set a %}b{% endset %}",
+      "error": "t: AssignBlock is not allowed in templates"
+    },
+    {
+      "body": "{{ 1 + 2 }}",
+      "error": "t: Add is not allowed in templates"
+    },
+    {
+      "body": "{{ x[-1] }}",
+      "error": "t: Neg is not allowed in templates"
+    },
+    {
+      "body": "{{ 'x' * 1000000000 }}",
+      "error": "t: Mul is not allowed in templates"
+    },
+    {
+      "body": "{{ dict(a=1) }}",
+      "error": "t: only the ['endswith', 'lower', 'lstrip', 'rsplit', 'rstrip', 'split', 'startswith', 'strip', 'upper'] methods may be called in templates"
+    },
+    {
+      "body": "{{ d.get('a') }}",
+      "error": "t: only the ['endswith', 'lower', 'lstrip', 'rsplit', 'rstrip', 'split', 'startswith', 'strip', 'upper'] methods may be called in templates"
+    },
+    {
+      "body": "{% set _ = d.update({}) %}",
+      "error": "t: only the ['endswith', 'lower', 'lstrip', 'rsplit', 'rstrip', 'split', 'startswith', 'strip', 'upper'] methods may be called in templates"
+    },
+    {
+      "body": "{{ x | join(',') }}",
+      "error": "t: the 'join' filter is not allowed in templates"
+    },
+    {
+      "body": "{{ x | select('odd') | list }}",
+      "error": "t: the 'list' filter is not allowed in templates"
+    },
+    {
+      "body": "{% set a = 'xx' %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{% set a = a ~ a %}{{ a }}",
+      "error": "t: template error — concatenation too large in template"
+    },
+    {
+      "body": "{{ 'abc' | replace('', 'z') }}",
+      "error": "t: template error — replace() needs a non-empty substring in templates"
+    },
+    {
+      "body": "{% set v0 = 'x' %}{% set v1 = 'x' %}{% set v2 = 'x' %}{% set v3 = 'x' %}{% set v4 = 'x' %}{% set v5 = 'x' %}{% set v6 = 'x' %}{% set v7 = 'x' %}{% set v8 = 'x' %}{% set v9 = 'x' %}{% set v10 = 'x' %}{% set v11 = 'x' %}{% set v12 = 'x' %}{% set v13 = 'x' %}{% set v14 = 'x' %}{% set v15 = 'x' %}{% set v16 = 'x' %}{% set v17 = 'x' %}{% set v18 = 'x' %}{% set v19 = 'x' %}{% set v20 = 'x' %}{% set v21 = 'x' %}{% set v22 = 'x' %}{% set v23 = 'x' %}{% set v24 = 'x' %}{% set v25 = 'x' %}{% set v26 = 'x' %}{% set v27 = 'x' %}{% set v28 = 'x' %}{% set v29 = 'x' %}{% set v30 = 'x' %}{% set v31 = 'x' %}{% set v32 = 'x' %}",
+      "error": "t: at most 32 {% set %} statements are allowed"
+    },
+    {
+      "body": "{{ 'abc'.split('') }}",
+      "error": "t: template error — empty separator"
+    },
+    {
+      "body": "{{ 'a-b' | replace('-', '_', -1) }}",
+      "error": "t: Neg is not allowed in templates"
+    },
+    {
+      "body": "{{ (missing | default('Z')) | lower }} {{ d | tojson }} {{ x[1:] | length }}",
+      "output": "z {\"a\": 1} 1"
+    },
+    {
+      "body": "{{ 'broken' ",
+      "error": "t: template error — unexpected end of template, expected 'end of print statement'."
+    }
+  ],
+  "body_context": {
+    "d": {
+      "a": 1
+    },
+    "x": [
+      1,
+      2
+    ]
+  },
+  "now": "2026-01-02T03:04:05+00:00",
+  "parameter_template": {
+    "constants": {
+      "channel": "Upstream API"
+    },
+    "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+    "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+    "parameter_schema": {
+      "properties": {
+        "base_url": {
+          "default": "https://api.example.com/",
+          "type": "string"
+        },
+        "label": {
+          "default": "{{ seller.display_name }}",
+          "type": "string"
+        },
+        "model": {
+          "default": "acme/model:1b",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "secret": {
+          "default": "UPSTREAM_API_KEY",
+          "format": "secret",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+  },
+  "parameters": [
+    {
+      "parameters": {},
+      "problems": []
+    },
+    {
+      "parameters": {
+        "model": "ok"
+      },
+      "problems": []
+    },
+    {
+      "parameters": {
+        "bogus": 1
+      },
+      "problems": [
+        "unknown parameter(s) ['bogus']; this template accepts ['base_url', 'label', 'model', 'notes', 'secret']"
+      ]
+    },
+    {
+      "parameters": {
+        "model": 42
+      },
+      "problems": [
+        "parameter 'model': 42 is not of type 'string'"
+      ]
+    },
+    {
+      "parameters": {
+        "secret": "sk-live-123"
+      },
+      "problems": [
+        "parameter 'secret' is secret-typed and must be the name of a secret from your secret store (uppercase letters, digits, underscores — e.g. UPSTREAM_API_KEY), never a literal key value"
+      ]
+    },
+    {
+      "parameters": {
+        "secret": "${ secrets.MY_KEY }"
+      },
+      "problems": [
+        "parameter 'secret': provide just the secret NAME (e.g. UPSTREAM_API_KEY) — the template adds the '${ secrets.NAME }' reference"
+      ]
+    },
+    {
+      "parameters": {
+        "secret": "MY_KEY"
+      },
+      "problems": []
+    },
+    {
+      "parameters": {
+        "secret": ""
+      },
+      "problems": []
+    }
+  ],
+  "renders": [
+    {
+      "data": {
+        "listing_data": {
+          "display_name": "model:1b",
+          "documents": {
+            "Connectivity test": {
+              "$doc_preset": "llm_connectivity"
+            }
+          },
+          "name": "acme/model-1b",
+          "time_created": "2026-01-02T03:04:05+00:00"
+        },
+        "offering_data": {
+          "description": "No notes.",
+          "name": "acme/model:1b",
+          "service_type": "llm",
+          "summary": "Model acme/model:1b ACME AI.",
+          "upstream_access_config": {
+            "Upstream API": {
+              "access_method": "http",
+              "api_key": "${ secrets.UPSTREAM_API_KEY }",
+              "base_url": "https://api.example.com/v1",
+              "routing_key": {
+                "model": "acme/model:1b"
+              }
+            }
+          }
+        },
+        "provider_data": {
+          "contact_email": "ops@acme.ai",
+          "description": "Acme \"AI\" <services> & more",
+          "display_name": "ACME AI",
+          "homepage": "https://acme.ai",
+          "name": "acme-ai"
+        }
+      },
+      "name": "defaults",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "data": {
+        "listing_data": {
+          "display_name": "My Model!",
+          "documents": {
+            "Connectivity test": {
+              "$doc_preset": "llm_connectivity"
+            }
+          },
+          "name": "My-Model",
+          "time_created": "2026-01-02T03:04:05+00:00"
+        },
+        "offering_data": {
+          "description": "No notes.",
+          "name": "My Model!",
+          "service_type": "llm",
+          "summary": "Model My Model! {{ literal }}.",
+          "upstream_access_config": {
+            "Upstream API": {
+              "access_method": "http",
+              "api_key": "${ secrets.UPSTREAM_API_KEY }",
+              "base_url": "https://api.example.com/v1",
+              "routing_key": {
+                "model": "My Model!"
+              }
+            }
+          }
+        },
+        "provider_data": {
+          "contact_email": "ops@acme.ai",
+          "description": "Acme \"AI\" <services> & more",
+          "display_name": "ACME AI",
+          "homepage": "https://acme.ai",
+          "name": "acme-ai"
+        }
+      },
+      "name": "supplied values are data, not templates",
+      "parameters": {
+        "label": "{{ literal }}",
+        "model": "My Model!"
+      },
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "data": {
+        "listing_data": {
+          "display_name": "model:1b",
+          "documents": {
+            "Connectivity test": {
+              "$doc_preset": "llm_connectivity"
+            }
+          },
+          "name": "acme/model-1b",
+          "time_created": "2026-01-02T03:04:05+00:00"
+        },
+        "offering_data": {
+          "description": "No notes.",
+          "name": "acme/model:1b",
+          "service_type": "llm",
+          "summary": "Model acme/model:1b ACME AI.",
+          "upstream_access_config": {
+            "Upstream API": {
+              "access_method": "http",
+              "api_key": "${ secrets.UPSTREAM_API_KEY }",
+              "base_url": "https://api.example.com/v1",
+              "routing_key": {
+                "model": "acme/model:1b"
+              }
+            }
+          }
+        },
+        "provider_data": {
+          "contact_email": "ops@acme.ai",
+          "description": "Acme \"AI\" <services> & more",
+          "display_name": "ACME AI",
+          "homepage": "https://acme.ai",
+          "name": "acme-ai"
+        }
+      },
+      "name": "constants win over parameters",
+      "parameters": {
+        "channel": "Sneaky"
+      },
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "data": {
+        "listing_data": {
+          "display_name": "model:1b",
+          "documents": {
+            "Connectivity test": {
+              "$doc_preset": "llm_connectivity"
+            }
+          },
+          "list_price": {
+            "price": "1",
+            "type": "constant"
+          },
+          "name": "acme/model-1b",
+          "time_created": "2026-01-02T03:04:05+00:00"
+        },
+        "offering_data": {
+          "description": "No notes.",
+          "name": "acme/model:1b",
+          "service_type": "llm",
+          "summary": "Model acme/model:1b ACME AI.",
+          "upstream_access_config": {
+            "Upstream API": {
+              "access_method": "http",
+              "api_key": "${ secrets.UPSTREAM_API_KEY }",
+              "base_url": "https://api.example.com/v1",
+              "routing_key": {
+                "model": "acme/model:1b"
+              }
+            }
+          }
+        },
+        "provider_data": {
+          "contact_email": "ops@acme.ai",
+          "description": "Acme \"AI\" <services> & more",
+          "display_name": "ACME AI",
+          "homepage": "https://acme.ai",
+          "name": "acme-ai"
+        }
+      },
+      "name": "member template",
+      "parameters": {},
+      "platform_service": {
+        "display_name": "X",
+        "id": null,
+        "list_price": {
+          "price": "1",
+          "type": "constant"
+        },
+        "name": "labs/x"
+      },
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "error": "offering_template: missing template variable — 'nope' is undefined",
+      "name": "undefined variable",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\"name\": \"{{ nope }}\"}",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "error": "offering_template: missing template variable — 'dict object' has no attribute 'nope'",
+      "name": "undefined attribute",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\"name\": \"{{ seller.nope }}\"}",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "error": "offering_template: rendered output is not valid JSON — Invalid control character at: line 1 column 35 (char 34)",
+      "name": "whitespace is not trimmed",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\"service_type\": \"llm\", \"name\": \"a{% if true %}\nb{% endif %}\"}",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "error": "listing_template: rendered output is not valid JSON — Expecting value: line 1 column 1 (char 0)",
+      "name": "invalid json",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{{ model }}: no",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "error": "listing_template: rendered output must be a JSON object",
+      "name": "not an object",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "[]",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"{{ seller.name }}\", \"display_name\": \"{{ seller.display_name }}\",\n \"contact_email\": \"{{ seller.contact_email }}\", \"homepage\": \"{{ seller.homepage }}\",\n \"description\": {{ seller.description | tojson }}}\n"
+      }
+    },
+    {
+      "error": "rendered service data failed validation",
+      "name": "schema invalid",
+      "parameters": {},
+      "platform_service": null,
+      "template": {
+        "constants": {
+          "channel": "Upstream API"
+        },
+        "listing_template": "{% set parts = model.split('/') -%}\n{\n  \"name\": \"{{ model | slugify }}\",\n  \"display_name\": \"{{ parts[1] if parts | length >= 2 else model }}\",\n  \"time_created\": \"{{ time_created }}\",\n  {%- if pooled_service is defined %}\n  \"list_price\": {{ pooled_service.list_price | tojson }},\n  {%- endif %}\n  \"documents\": {\"Connectivity test\": {\"$doc_preset\": \"llm_connectivity\"}}\n}\n",
+        "offering_template": "{\n  \"name\": \"{{ model }}\",\n  \"service_type\": \"llm\",\n  \"summary\": \"Model {{ model }} {{ label }}.\",\n  \"description\": {{ (notes or \"No notes.\") | tojson }},\n  \"upstream_access_config\": {\n    \"{{ channel }}\": {\"access_method\": \"http\", \"base_url\": \"{{ base_url.rstrip('/') ~ '/v1' }}\",\n      \"api_key\": \"${ secrets.{{ secret }} }\", \"routing_key\": {\"model\": \"{{ model }}\"}}\n  }\n}\n",
+        "parameter_schema": {
+          "properties": {
+            "base_url": {
+              "default": "https://api.example.com/",
+              "type": "string"
+            },
+            "label": {
+              "default": "{{ seller.display_name }}",
+              "type": "string"
+            },
+            "model": {
+              "default": "acme/model:1b",
+              "type": "string"
+            },
+            "notes": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "default": "UPSTREAM_API_KEY",
+              "format": "secret",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "provider_template": "{\"name\": \"a\", \"contact_email\": \"no\"}"
+      }
+    }
+  ],
+  "seller": {
+    "contact_email": "ops@acme.ai",
+    "description": "Acme \"AI\" <services> & more",
+    "display_name": "ACME AI",
+    "homepage": "https://acme.ai",
+    "name": "acme-ai",
+    "secondary_contact_email": null
+  }
+}
