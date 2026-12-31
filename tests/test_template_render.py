@@ -28,6 +28,7 @@ from unitysvc_core.template_render import (
     render_service_data,
     synthetic_seller_context,
     validate_parameters,
+    validate_template_renderable,
 )
 
 FIXTURES = json.loads((Path(__file__).parent / "fixtures" / "template_render_parity.json").read_text("utf-8"))
@@ -217,3 +218,47 @@ def test_known_presets_stay_as_written(tmp_path: Path) -> None:
     assert validate_local_template(directory) == []
     data = render_local_service(load_local_template(directory), {})
     assert data["listing_data"]["documents"]["D"] == {"$doc_preset": name}
+
+
+@pytest.mark.parametrize("name", ["pooled_service", "platform_service"])
+def test_a_default_can_read_the_pooled_service(tmp_path: Path, name: str) -> None:
+    schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "model": {"type": "string", "default": "x"}}}
+    schema["properties"]["model"]["default"] = "{{ " + name + ".name }}"
+    template = load_local_template(_template(tmp_path / "t", parameter_schema__json=json.dumps(schema)))
+    data = validate_template_renderable(template, platform_service={"name": "pool"})
+    assert data["offering_data"]["name"] == "pool"
+
+
+def _with_model(tmp_path: Path, prop: dict, **extra: object) -> Path:
+    schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "model": prop}, **extra}
+    return _template(tmp_path / "t", parameter_schema__json=json.dumps(schema))
+
+
+def test_a_local_reference_is_followed(tmp_path: Path) -> None:
+    directory = _with_model(
+        tmp_path, {"$ref": "#/$defs/modelName", "default": "m"}, **{"$defs": {"modelName": {"type": "string"}}}
+    )
+    assert validate_local_template(directory, {"a": ("acme/a", {"model": "y"})}) == []
+    [error] = validate_local_template(directory, {"a": ("acme/a", {"model": 1})})
+    assert "'model'" in error and "(in a)" in error
+
+
+def test_a_default_is_checked_through_its_reference(tmp_path: Path) -> None:
+    directory = _with_model(
+        tmp_path, {"$ref": "#/$defs/count", "default": "m"}, **{"$defs": {"count": {"type": "integer"}}}
+    )
+    errors = validate_local_template(directory)
+    assert any("invalid parameter defaults" in e and "'model'" in e for e in errors), errors
+
+
+@pytest.mark.parametrize(
+    ("prop", "extra", "expected"),
+    [
+        ({"$ref": "https://example.com/s.json", "default": "m"}, {}, "only references within"),
+        ({"$ref": "#/$defs/missing", "default": "m"}, {}, "model"),
+        ({"$ref": "#/$defs/key", "default": ""}, {"$defs": {"key": {"format": "secret"}}}, "secret"),
+    ],
+)
+def test_unsupported_references_are_reported(tmp_path: Path, prop: dict, extra: dict, expected: str) -> None:
+    errors = validate_local_template(_with_model(tmp_path, prop, **extra), {"a": ("acme/a", {"model": "y"})})
+    assert any(expected in e for e in errors), errors

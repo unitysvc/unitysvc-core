@@ -302,6 +302,35 @@ class FormRenderError(ValueError):
     """
 
 
+def _check_references(schema: dict[str, Any]) -> None:
+    """Refuse a ``$ref`` that leaves the schema, and a secret declared behind one.
+
+    A remote reference would make the validator fetch a URL the template's
+    author chose. ``format: secret`` is read off the property itself, so one
+    reached through a definition would accept a literal key.
+    """
+    properties = schema.get("properties")
+    direct = [id(prop) for prop in properties.values()] if isinstance(properties, dict) else []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key in ("$ref", "$dynamicRef", "$recursiveRef"):
+                target = node.get(key)
+                if isinstance(target, str) and not target.startswith("#"):
+                    raise ValueError(
+                        f"parameter_schema: only references within the schema are supported, not {target!r}"
+                    )
+            if node.get("format") == "secret" and id(node) not in direct:
+                raise ValueError("parameter_schema: declare 'format': 'secret' on the parameter itself")
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(schema)
+
+
 def validate_parameter_schema_defaults(schema: dict[str, Any]) -> dict[str, Any]:
     """Require every template parameter to declare a ``default``.
 
@@ -316,6 +345,7 @@ def validate_parameter_schema_defaults(schema: dict[str, Any]) -> dict[str, Any]
     except jsonschema.SchemaError as e:
         where = ".".join(str(part) for part in e.path)
         raise ValueError(f"parameter_schema is not a valid JSON Schema at {where!r}: {e.message}") from e
+    _check_references(schema)
     properties = schema.get("properties")
     if not isinstance(properties, dict):
         raise ValueError("parameter_schema must be a JSON Schema object with a 'properties' mapping")
@@ -390,10 +420,16 @@ def validate_parameters(template: TemplateSource, parameters: dict[str, Any]) ->
                     "literal key value"
                 )
             continue
+        # Validated as a property of the root schema, so that "#/$defs/..."
+        # references resolve.
+        root = {k: schema[k] for k in ("$schema", "$id", "$defs", "definitions", "properties") if k in schema}
         try:
-            jsonschema.validate(instance=value, schema=prop)
+            _check_references(schema)
+            jsonschema.validate(instance={key: value}, schema=root)
         except jsonschema.ValidationError as e:
             problems.append(f"parameter {key!r}: {e.message}")
+        except Exception as e:  # noqa: BLE001 — an unusable schema raises many kinds
+            problems.append(f"parameter {key!r}: unusable parameter_schema — {e}")
 
     return problems
 
@@ -465,6 +501,24 @@ def resolve_parameters(
     return resolved
 
 
+def _derived_context(
+    seller: Mapping[str, Any],
+    *,
+    now: datetime | None = None,
+    platform_service: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The names the engine provides, which defaults and bodies may both read."""
+    derived: dict[str, Any] = {
+        "seller": dict(seller),
+        "time_created": (now or datetime.now(UTC)).isoformat(),
+    }
+    if platform_service is not None:
+        derived["pooled_service"] = platform_service
+        # The former name, which stored member templates still use.
+        derived["platform_service"] = platform_service
+    return derived
+
+
 def build_render_context(
     template: TemplateSource,
     parameters: dict[str, Any],
@@ -484,14 +538,7 @@ def build_render_context(
     ``description``). ``platform_service`` is the platform service a member
     template belongs to (unitysvc#2569).
     """
-    derived: dict[str, Any] = {
-        "seller": dict(seller),
-        "time_created": (now or datetime.now(UTC)).isoformat(),
-    }
-    if platform_service is not None:
-        derived["pooled_service"] = platform_service
-        # The former name, which stored member templates still use.
-        derived["platform_service"] = platform_service
+    derived = _derived_context(seller, now=now, platform_service=platform_service)
     return {
         **resolve_parameters(template, parameters, base_context=derived),
         **(template.constants or {}),
@@ -546,13 +593,13 @@ def render_service_data(
     return data
 
 
-def check_parameter_defaults(template: TemplateSource) -> None:
+def check_parameter_defaults(template: TemplateSource, *, platform_service: dict[str, Any] | None = None) -> None:
     """Hold the defaults to the rules supplied values meet.
 
     Checked after evaluation, since a default may be an expression over the
     seller. Raises FormRenderError naming each parameter that fails.
     """
-    base = {"seller": synthetic_seller_context(), "time_created": datetime.now(UTC).isoformat()}
+    base = _derived_context(synthetic_seller_context(), platform_service=platform_service)
     problems = validate_parameters(template, resolve_parameters(template, {}, base_context=base))
     if problems:
         raise FormRenderError("invalid parameter defaults: " + "; ".join(problems))
@@ -564,7 +611,7 @@ def validate_template_renderable(
     platform_service: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Render with defaults only, against a synthetic seller, and validate."""
-    check_parameter_defaults(template)
+    check_parameter_defaults(template, platform_service=platform_service)
     return render_service_data(template, {}, synthetic_seller_context(), platform_service=platform_service)
 
 
