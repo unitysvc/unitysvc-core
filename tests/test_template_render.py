@@ -11,8 +11,14 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from unitysvc_data import list_presets
 
-from unitysvc_core.local_template import load_local_template, local_parameters, validate_local_template
+from unitysvc_core.local_template import (
+    load_local_template,
+    local_parameters,
+    render_local_service,
+    validate_local_template,
+)
 from unitysvc_core.template_render import (
     FormRenderError,
     TemplateSpec,
@@ -153,3 +159,61 @@ def test_one_service_type_per_template(tmp_path: Path) -> None:
     services = {"a": ("acme/a", {"kind": "embedding"})}
     errors = validate_local_template(_template(tmp_path / "t"), services)
     assert any("one service_type" in error for error in errors), errors
+
+
+@pytest.mark.parametrize(
+    "prop",
+    [
+        {"type": "integer", "default": "m"},
+        # Only wrong once the expression is evaluated against the seller.
+        {"type": "integer", "default": "{{ seller.contact_email }}"},
+        {"type": "string", "maxLength": 3, "default": "{{ seller.contact_email }}"},
+        {"type": "nonsense", "default": "m"},
+    ],
+)
+def test_defaults_must_satisfy_the_schema(tmp_path: Path, prop: dict) -> None:
+    schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "model": prop}}
+    directory = _template(tmp_path / "t", parameter_schema__json=json.dumps(schema))
+    errors = validate_local_template(directory)
+    assert any("model" in e or "nonsense" in e for e in errors), errors
+
+
+def test_a_seller_dependent_default_that_fits_is_accepted(tmp_path: Path) -> None:
+    prop = {"type": "string", "pattern": "@", "default": "{{ seller.contact_email }}"}
+    schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "model": prop}}
+    offering = OFFERING.replace("{{ model }}", "m")
+    directory = _template(tmp_path / "t", parameter_schema__json=json.dumps(schema), offering__json__j2=offering)
+    assert validate_local_template(directory) == []
+
+
+def test_every_render_needs_a_service_type(tmp_path: Path) -> None:
+    offering = '{"name": "{{ model }}", "summary": "s", "description": "d"}'
+    errors = validate_local_template(_template(tmp_path / "t", offering__json__j2=offering))
+    assert errors == ["offering_template: no service_type (in default parameters)"]
+
+
+def test_one_service_without_a_service_type_is_reported(tmp_path: Path) -> None:
+    offering = (
+        '{"name": "{{ model }}", {% if model != "x" %}"service_type": "llm",{% endif %}'
+        ' "summary": "s", "description": "d"}'
+    )
+    services = {"a": ("acme/a", {"model": "y"}), "b": ("acme/b", {"model": "x"})}
+    errors = validate_local_template(_template(tmp_path / "t", offering__json__j2=offering), services)
+    assert errors == ["offering_template: no service_type (in b)"]
+
+
+@pytest.mark.parametrize("sentinel", ["$doc_preset", "$file_preset"])
+def test_an_unknown_preset_is_reported(tmp_path: Path, sentinel: str) -> None:
+    listing = json.dumps({"name": "{{ service_name }}", "documents": {"D": {sentinel: "no_such_preset"}}})
+    errors = validate_local_template(_template(tmp_path / "t", listing__json__j2=listing))
+    assert len(errors) == 1 and "listing.documents.D" in errors[0], errors
+    assert "no_such_preset" in errors[0] and "default parameters" in errors[0]
+
+
+def test_known_presets_stay_as_written(tmp_path: Path) -> None:
+    name = list_presets()[0][0]
+    listing = json.dumps({"name": "{{ service_name }}", "documents": {"D": {"$doc_preset": name}}})
+    directory = _template(tmp_path / "t", listing__json__j2=listing)
+    assert validate_local_template(directory) == []
+    data = render_local_service(load_local_template(directory), {})
+    assert data["listing_data"]["documents"]["D"] == {"$doc_preset": name}

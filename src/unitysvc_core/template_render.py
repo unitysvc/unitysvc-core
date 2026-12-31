@@ -311,6 +311,11 @@ def validate_parameter_schema_defaults(schema: dict[str, Any]) -> dict[str, Any]
     """
     if not schema:
         return schema
+    try:
+        jsonschema.validators.validator_for(schema).check_schema(schema)
+    except jsonschema.SchemaError as e:
+        where = ".".join(str(part) for part in e.path)
+        raise ValueError(f"parameter_schema is not a valid JSON Schema at {where!r}: {e.message}") from e
     properties = schema.get("properties")
     if not isinstance(properties, dict):
         raise ValueError("parameter_schema must be a JSON Schema object with a 'properties' mapping")
@@ -541,12 +546,25 @@ def render_service_data(
     return data
 
 
+def check_parameter_defaults(template: TemplateSource) -> None:
+    """Hold the defaults to the rules supplied values meet.
+
+    Checked after evaluation, since a default may be an expression over the
+    seller. Raises FormRenderError naming each parameter that fails.
+    """
+    base = {"seller": synthetic_seller_context(), "time_created": datetime.now(UTC).isoformat()}
+    problems = validate_parameters(template, resolve_parameters(template, {}, base_context=base))
+    if problems:
+        raise FormRenderError("invalid parameter defaults: " + "; ".join(problems))
+
+
 def validate_template_renderable(
     template: TemplateSource,
     *,
     platform_service: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Render with defaults only, against a synthetic seller, and validate."""
+    check_parameter_defaults(template)
     return render_service_data(template, {}, synthetic_seller_context(), platform_service=platform_service)
 
 

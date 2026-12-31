@@ -28,12 +28,14 @@ from .template_render import (
     FormRenderError,
     TemplateSpec,
     check_no_local_attachments,
+    check_parameter_defaults,
     check_template_body,
     render_service_data,
     synthetic_seller_context,
     validate_parameter_schema_defaults,
     validate_parameters,
 )
+from .utils import DEFAULT_PRESET_FNS, expand_presets
 
 PARAMETER_SCHEMA_FILE = "parameter_schema.json"
 _BODY_FILES = {
@@ -109,11 +111,29 @@ def _check_convenience_fields(data: Mapping[str, Any]) -> None:
                 )
 
 
+def _check_presets(node: Any, path: str) -> None:
+    """Refuse a preset reference that cannot be expanded. ``node`` is not changed."""
+    if isinstance(node, dict):
+        if any(key.startswith("$") and key[1:] in DEFAULT_PRESET_FNS for key in node):
+            try:
+                expand_presets(node)
+            except Exception as exc:  # noqa: BLE001 — each preset raises its own kind
+                raise FormRenderError(f"{path}: unusable preset reference — {exc}") from exc
+            return
+        for key, value in node.items():
+            _check_presets(value, f"{path}.{key}")
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            _check_presets(value, f"{path}[{index}]")
+
+
 def render_local_service(template: TemplateSpec, parameters: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Render and check one parameter set of a seller template."""
     data = render_service_data(template, parameters, synthetic_seller_context())
     check_no_local_attachments(data)
     _check_convenience_fields(data)
+    for key, value in data.items():
+        _check_presets(value, key.removesuffix("_data"))
     return data
 
 
@@ -156,7 +176,13 @@ def validate_local_template(
         service_type = data["offering_data"].get("service_type")
         if service_type:
             service_types.setdefault(str(service_type), label)
+        else:
+            problems.setdefault("offering_template: no service_type", []).append(label)
 
+    try:
+        check_parameter_defaults(template)
+    except FormRenderError as exc:
+        problems.setdefault(str(exc), []).append("default parameters")
     attempt("default parameters", {})
     for label, (service_name, parameters) in (services or {}).items():
         values = local_parameters(template, service_name, parameters)
