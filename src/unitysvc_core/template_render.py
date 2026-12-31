@@ -238,11 +238,14 @@ _env = _TemplateSandbox(undefined=jinja2.StrictUndefined)
 _env.filters["replace"] = _bounded_replace
 
 
-def _bounded_merge(value: Any, *others: Any) -> dict[Any, Any]:
+def merge_mappings(value: Any, *others: Any) -> dict[Any, Any]:
     """``a | merge(b, c)``: a new mapping of all their keys; later ones win.
 
     Shallow, and the inputs are left as they are. It stands in for the ``dict``
     calls and methods the language refuses.
+
+    Public so that other renderers of service templates (the seller tools) can
+    register this same filter: ``env.filters["merge"] = merge_mappings``.
     """
     result: dict[Any, Any] = {}
     for mapping in (value, *others):
@@ -256,7 +259,7 @@ def _bounded_merge(value: Any, *others: Any) -> dict[Any, Any]:
     return result
 
 
-_env.filters["merge"] = _bounded_merge
+_env.filters["merge"] = merge_mappings
 # No loops are allowed, so these could only be reached by a call, which the
 # language check refuses anyway; drop them so nothing depends on that alone.
 for _global in ("range", "namespace", "lipsum", "cycler", "joiner", "dict"):

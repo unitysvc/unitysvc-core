@@ -10,6 +10,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+import jinja2
 import pytest
 from unitysvc_data import list_presets
 
@@ -27,6 +28,7 @@ from unitysvc_core.template_render import (
     check_no_local_attachments,
     check_template_body,
     expand_doc_presets,
+    merge_mappings,
     render_service_data,
     synthetic_seller_context,
     validate_parameters,
@@ -326,3 +328,14 @@ def test_merge_is_bounded() -> None:
     other = {f"k{i}": i for i in range(3000)}
     with pytest.raises(FormRenderError, match="more than"):
         _render("{{ a | merge(b) | length }}", {"a": big, "b": other})
+
+
+def test_merge_mappings_in_another_environment() -> None:
+    env = jinja2.Environment()  # lenient about undefined names, unlike the renderer
+    env.filters["merge"] = merge_mappings
+
+    assert env.from_string("{{ {'x': 1} | merge({'x': 2}) }}").render() == "{'x': 2}"
+    with pytest.raises(jinja2.UndefinedError):
+        env.from_string("{{ {} | merge(nope) }}").render()
+    with pytest.raises(jinja2.TemplateRuntimeError, match="merge takes mappings"):
+        env.from_string("{{ {} | merge(1) }}").render()
