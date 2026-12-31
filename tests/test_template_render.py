@@ -25,6 +25,7 @@ from unitysvc_core.template_render import (
     TemplateSpec,
     _render_string,
     check_no_local_attachments,
+    check_template_body,
     expand_doc_presets,
     render_service_data,
     synthetic_seller_context,
@@ -282,3 +283,46 @@ def test_the_schema_is_checked_once_for_many_services(monkeypatch: pytest.Monkey
     assert len(calls) == 1
     [error] = validate_parameters(template, {"p7": 1})
     assert error.startswith("parameter 'p7':")
+
+
+def _render(source: str, context: dict) -> str:
+    check_template_body(source, what="offering_template")
+    return template_render._render_string(source, context, what="offering_template")
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("{{ a | merge(b) | tojson }}", '{"x": 1, "y": 3, "z": 4}'),
+        ('{{ a | merge(b, {"x": 9}) | tojson }}', '{"x": 9, "y": 3, "z": 4}'),
+        ("{{ {} | merge(a) | tojson }}", '{"x": 1, "y": 2}'),
+        ('{{ (a | merge(b))["z"] }}', "4"),
+        ('{{ (a | merge(b))["nope"] | default("none") }}', "none"),
+    ],
+)
+def test_merge(source: str, expected: str) -> None:
+    assert _render(source, {"a": {"x": 1, "y": 2}, "b": {"y": 3, "z": 4}}) == expected
+
+
+def test_merge_leaves_its_inputs_alone() -> None:
+    a, b = {"x": 1}, {"x": 2}
+    _render("{% set c = a | merge(b) %}{{ c.x }}", {"a": a, "b": b})
+    assert (a, b) == ({"x": 1}, {"x": 2})
+
+
+@pytest.mark.parametrize("source", ["{{ a | merge(1) }}", "{{ 'text' | merge(a) }}", "{{ a | merge([1]) }}"])
+def test_merge_takes_only_mappings(source: str) -> None:
+    with pytest.raises(FormRenderError, match="merge"):
+        _render(source, {"a": {"x": 1}})
+
+
+def test_merge_of_a_missing_value_is_a_missing_variable() -> None:
+    with pytest.raises(FormRenderError, match="missing template variable"):
+        _render("{{ a | merge(nope) }}", {"a": {}})
+
+
+def test_merge_is_bounded() -> None:
+    big = {str(i): i for i in range(3000)}
+    other = {f"k{i}": i for i in range(3000)}
+    with pytest.raises(FormRenderError, match="more than"):
+        _render("{{ a | merge(b) | length }}", {"a": big, "b": other})

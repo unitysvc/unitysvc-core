@@ -88,6 +88,7 @@ class TemplateSpec:
 # Not allowed: loops, macros, includes/imports, arithmetic and ``%``
 # formatting, any other method or function call. Nothing can repeat or
 # multiply a value except ``~`` and ``replace``, which are size-checked
+# (``merge`` only unites mappings and is capped in keys)
 # (``_TemplateSandbox.bounded_join``, ``_bounded_replace``), and the output is
 # streamed against ``MAX_TEMPLATE_BODY_CHARS``. The sandbox itself still
 # refuses attribute access into Python internals.
@@ -96,6 +97,7 @@ class TemplateSpec:
 # rendered output: no real offering/listing/provider body comes close.
 MAX_TEMPLATE_BODY_CHARS = 256 * 1024
 _MAX_ASSIGNMENTS = 32
+_MAX_MERGED_KEYS = 4096
 
 _ALLOWED_NODES: tuple[type[jinja2.nodes.Node], ...] = (
     jinja2.nodes.Template,
@@ -137,6 +139,7 @@ _ALLOWED_FILTERS = frozenset(
         "slugify",
         "replace",
         "string",
+        "merge",
     }
 )
 _ALLOWED_TESTS = frozenset(
@@ -233,6 +236,27 @@ def _bounded_replace(value: Any, old: str, new: str, count: int | None = None) -
 
 _env = _TemplateSandbox(undefined=jinja2.StrictUndefined)
 _env.filters["replace"] = _bounded_replace
+
+
+def _bounded_merge(value: Any, *others: Any) -> dict[Any, Any]:
+    """``a | merge(b, c)``: a new mapping of all their keys; later ones win.
+
+    Shallow, and the inputs are left as they are. It stands in for the ``dict``
+    calls and methods the language refuses.
+    """
+    result: dict[Any, Any] = {}
+    for mapping in (value, *others):
+        if isinstance(mapping, jinja2.Undefined):
+            mapping._fail_with_undefined_error()
+        if not isinstance(mapping, Mapping):
+            raise jinja2.exceptions.TemplateRuntimeError(f"merge takes mappings, not {type(mapping).__name__}")
+        result.update(mapping)
+        if len(result) > _MAX_MERGED_KEYS:
+            raise jinja2.exceptions.TemplateRuntimeError(f"merge: more than {_MAX_MERGED_KEYS} keys")
+    return result
+
+
+_env.filters["merge"] = _bounded_merge
 # No loops are allowed, so these could only be reached by a call, which the
 # language check refuses anyway; drop them so nothing depends on that alone.
 for _global in ("range", "namespace", "lipsum", "cycler", "joiner", "dict"):
