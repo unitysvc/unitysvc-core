@@ -25,10 +25,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Protocol
+from urllib.parse import quote, unquote
 
 import mistune
 from jinja2 import TemplateSyntaxError
-from jinja2.sandbox import SandboxedEnvironment
+from jinja2.sandbox import ImmutableSandboxedEnvironment
 from mistune.renderers.markdown import MarkdownRenderer
 
 from .grants import ExportsResolver
@@ -298,14 +299,14 @@ class _LocalRefExtractor(MarkdownRenderer):
     def image(self, token: dict[str, Any], state: Any) -> str:
         src = token.get("attrs", {}).get("url", "")
         if src and not src.startswith(("http://", "https://", S3_PLACEHOLDER)):
-            self.paths.append(src)
+            self.paths.append(unquote(src))
         return super().image(token, state)
 
     def link(self, token: dict[str, Any], state: Any) -> str:
         href = token.get("attrs", {}).get("url", "")
         if href and not href.startswith(("http://", "https://", "#", "mailto:", S3_PLACEHOLDER)):
             if "." in Path(href).name or "/" in href:
-                self.paths.append(href)
+                self.paths.append(unquote(href))
         return super().link(token, state)
 
 
@@ -321,11 +322,21 @@ def markdown_local_refs(text: str) -> list[str]:
 
 
 def rewrite_markdown_refs(text: str, urls: dict[str, str]) -> str:
-    """Replace each referenced path in ``text`` with its new URL."""
+    """Replace each referenced path in ``text`` with its new URL.
+
+    Covers every form :func:`markdown_local_refs` finds: inline links with or
+    without a title or angle brackets, reference definitions and ``src=``
+    attributes. Only the destination changes.
+    """
     for ref, url in urls.items():
-        escaped = re.escape(ref)
-        text = re.sub(rf"(!?\[[^\]]*\]\()({escaped})(\))", rf"\g<1>{url}\g<3>", text)
-        text = re.sub(rf'(\bsrc=["\'])({escaped})(["\'])', rf"\g<1>{url}\g<3>", text)
+        # The text may hold the path as written or percent-encoded.
+        written = "|".join(re.escape(form) for form in dict.fromkeys((ref, quote(ref))))
+        for pattern in (
+            rf"(\]\([ \t\n]*<?)(?:{written})(?=>?(?:[ \t\n]+[\"'(]|[ \t\n]*\)))",
+            rf"(?m)(^ {{0,3}}\[[^\]\n]+\]:[ \t]*\n?[ \t]*<?)(?:{written})(?=>?(?:[ \t\r]|$))",
+            rf"(\bsrc=[\"'])(?:{written})(?=[\"'])",
+        ):
+            text = re.sub(pattern, r"\g<1>" + url.replace("\\", r"\\"), text)
     return text
 
 
@@ -344,8 +355,9 @@ def _reads_params(content: bytes) -> bool:
 
 
 def _render(source: str, context: dict[str, Any]) -> str:
-    # Sandboxed: the backend renders templates that sellers wrote.
-    env = SandboxedEnvironment()
+    # Sandboxed: the backend renders templates that sellers wrote. Immutable, so
+    # a document cannot change the service being prepared.
+    env = ImmutableSandboxedEnvironment()
     env.filters["tojson"] = json.dumps
     return env.from_string(source).render(**context)
 
@@ -438,6 +450,8 @@ class _Resolver:
                         "at upload, before any customer enrolls, so it cannot use params or enrollment"
                     )
                 raise ValueError(f"Failed to load/render file content from '{value}': {exc}{hint}") from exc
+            if is_template and not self.inline and PurePosixPath(name[:-3]).suffix.lower() == ".md":
+                text = self._attach_markdown_assets(reader, path, text)
             result["file_content"] = text
             result["file_path"] = shown[:-3] if is_template else shown
         else:
@@ -454,6 +468,14 @@ class _Resolver:
             text = _text(content)
         except UnicodeDecodeError as exc:
             raise ValueError(f"Failed to read '{value}': {exc}") from exc
+        text = self._attach_markdown_assets(reader, path, text)
+        return self._attach(text.encode("utf-8"), name, "text/markdown", value)
+
+    def _attach_markdown_assets(self, reader: SpecReader, path: str, text: str) -> str:
+        """``text`` with the local files it links attached and their URLs in place.
+
+        Links are relative to the directory of ``path``, the file the text came from.
+        """
         urls: dict[str, str] = {}
         for ref in markdown_local_refs(text):
             asset = _join(posixpath.dirname(path), ref)
@@ -461,7 +483,7 @@ class _Resolver:
                 continue  # a site-relative link, or a dangling one: left as written
             asset_name = PurePosixPath(asset).name
             urls[ref] = self._attach(reader.read(asset), asset_name, _guess_mime_type(asset_name), ref)
-        return self._attach(rewrite_markdown_refs(text, urls).encode("utf-8"), name, "text/markdown", value)
+        return rewrite_markdown_refs(text, urls)
 
     def _attach(self, content: bytes, file_name: str, mime_type: str, value: str) -> str:
         attachment = Attachment(content, file_name, mime_type)

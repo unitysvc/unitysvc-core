@@ -21,7 +21,7 @@ dependencies = [
   "pydantic>=2",
   "email-validator",
   "jsonschema>=4.18",
-  "jinja2",
+  "jinja2>=3.1.6",
   "tomli-w",
   # Local references in Markdown documents (unitysvc_core.preparation).
   "mistune>=3.0",
