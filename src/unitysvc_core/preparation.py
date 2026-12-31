@@ -341,8 +341,8 @@ def _markdown_links(text: str) -> list[tuple[int, int, str]]:
                     note(match.group(1), "image")
             walk(token.get("children") or [])
 
-    # The "ast" renderer returns the token list, never a string.
-    walk(cast(list[dict[str, Any]], mistune.create_markdown(renderer="ast")("".join(marked))))
+    # Without a renderer the parser returns its token list, never a string.
+    walk(cast(list[dict[str, Any]], mistune.create_markdown(renderer=None)("".join(marked))))
 
     links = []
     for index, (start, end) in enumerate(candidates):
