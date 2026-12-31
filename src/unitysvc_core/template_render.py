@@ -25,6 +25,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -372,6 +373,20 @@ def synthetic_seller_context() -> dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=128)
+def _compiled_validator(schema_json: str) -> Any:
+    """A validator for a root schema, with the schema and its references checked.
+
+    Both checks walk the whole schema, so they run once per schema rather than
+    once per value: a catalog validates many services against one template.
+    """
+    schema = json.loads(schema_json)
+    _check_references(schema)
+    validator_class = jsonschema.validators.validator_for(schema)
+    validator_class.check_schema(schema)
+    return validator_class(schema)
+
+
 def validate_parameters(template: TemplateSource, parameters: dict[str, Any]) -> list[str]:
     """Validate seller-supplied parameters against the template's schema.
 
@@ -397,6 +412,11 @@ def validate_parameters(template: TemplateSource, parameters: dict[str, Any]) ->
     if unknown:
         problems.append(f"unknown parameter(s) {unknown}; this template accepts {sorted(properties)}")
 
+    # Each value is validated as a property of the root schema, so that
+    # "#/$defs/..." references resolve.
+    root = {k: schema[k] for k in ("$schema", "$id", "$defs", "definitions", "properties") if k in schema}
+    compiled = json.dumps(root)
+
     for key, prop in properties.items():
         if key not in parameters:
             continue
@@ -420,16 +440,14 @@ def validate_parameters(template: TemplateSource, parameters: dict[str, Any]) ->
                     "literal key value"
                 )
             continue
-        # Validated as a property of the root schema, so that "#/$defs/..."
-        # references resolve.
-        root = {k: schema[k] for k in ("$schema", "$id", "$defs", "definitions", "properties") if k in schema}
         try:
-            _check_references(schema)
-            jsonschema.validate(instance={key: value}, schema=root)
-        except jsonschema.ValidationError as e:
-            problems.append(f"parameter {key!r}: {e.message}")
+            validator = _compiled_validator(compiled)
+            error = jsonschema.exceptions.best_match(validator.iter_errors({key: value}))
         except Exception as e:  # noqa: BLE001 — an unusable schema raises many kinds
             problems.append(f"parameter {key!r}: unusable parameter_schema — {e}")
+        else:
+            if error is not None:
+                problems.append(f"parameter {key!r}: {error.message}")
 
     return problems
 

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from unitysvc_data import list_presets
 
+from unitysvc_core import template_render
 from unitysvc_core.local_template import (
     load_local_template,
     local_parameters,
@@ -262,3 +263,22 @@ def test_a_default_is_checked_through_its_reference(tmp_path: Path) -> None:
 def test_unsupported_references_are_reported(tmp_path: Path, prop: dict, extra: dict, expected: str) -> None:
     errors = validate_local_template(_with_model(tmp_path, prop, **extra), {"a": ("acme/a", {"model": "y"})})
     assert any(expected in e for e in errors), errors
+
+
+def test_the_schema_is_checked_once_for_many_services(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+    real = template_render._check_references
+    monkeypatch.setattr(template_render, "_check_references", lambda s: (calls.append(1), real(s)))
+    template_render._compiled_validator.cache_clear()
+    properties = {f"p{i}": {"type": "string", "default": "x"} for i in range(30)}
+    template = TemplateSpec(
+        parameter_schema={"type": "object", "properties": properties},
+        provider_template="",
+        offering_template="",
+        listing_template="",
+    )
+    for _ in range(3):
+        assert validate_parameters(template, {key: "y" for key in properties}) == []
+    assert len(calls) == 1
+    [error] = validate_parameters(template, {"p7": 1})
+    assert error.startswith("parameter 'p7':")
