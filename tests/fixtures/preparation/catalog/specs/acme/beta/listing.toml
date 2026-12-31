@@ -1,0 +1,12 @@
+name = "acme/beta"
+status = "ready"
+logo = "logo.svg"
+
+[list_price]
+type = "constant"
+price = "2.00"
+
+[documents.Example]
+category = "code_example"
+mime_type = "python"
+file_path = "../../../docs/example.py.j2"

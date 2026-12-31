@@ -1,0 +1,8 @@
+name = "acme/beta"
+display_name = "Beta"
+service_type = "llm"
+status = "ready"
+
+[upstream_access_config.default]
+access_method = "http"
+base_url = "https://api.acme.example"

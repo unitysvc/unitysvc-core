@@ -1,0 +1,19 @@
+{
+  "display_name": "Svc",
+  "documents": {
+    "Check": {
+      "category": "connectivity_test",
+      "file_path": "../docs/check.py.j2",
+      "mime_type": "python"
+    }
+  },
+  "name": "acme/svc",
+  "status": "ready",
+  "time_created": "2026-01-01T00:00:00Z",
+  "user_access_interfaces": {
+    "api": {
+      "access_method": "http",
+      "base_url": "${API_GATEWAY_BASE_URL}/acme/svc"
+    }
+  }
+}

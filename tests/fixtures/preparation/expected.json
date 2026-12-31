@@ -1,0 +1,233 @@
+{
+  "member_template": {
+    "display_name": "Join",
+    "listing_template": "{\"name\": \"{{ name }}\"}\n",
+    "name": "pool",
+    "offering_template": "{\"name\": \"{{ name }}\"}\n",
+    "parameters_schema": {
+      "type": "object"
+    },
+    "provider_template": "{\"name\": \"{{ name }}\"}\n",
+    "service_type": "llm",
+    "version": "1"
+  },
+  "pooled-services/acme/pool": {
+    "listing": {
+      "documents": {
+        "Check": {
+          "category": "connectivity_test",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/4726de74e6ad02ddb5decee701960c06c6fd91a871f95238350941eed7dbb22a.j2",
+          "file_path": "../../../docs/shared.sh.j2",
+          "mime_type": "bash"
+        }
+      },
+      "name": "acme/pool",
+      "status": "ready",
+      "user_access_interfaces": {
+        "api": {
+          "access_method": "http",
+          "base_url": "${API_GATEWAY_BASE_URL}/p/acme/pool"
+        }
+      }
+    },
+    "offering": {
+      "display_name": "Pool",
+      "documents": {},
+      "name": "acme/pool",
+      "service_type": "llm",
+      "status": "ready"
+    },
+    "provider": {
+      "contact_email": "ops@acme.example",
+      "display_name": "Acme",
+      "documents": {},
+      "homepage": "https://acme.example",
+      "name": "acme",
+      "status": "ready"
+    }
+  },
+  "specs/acme/alpha": {
+    "listing": {
+      "display_name": "Alpha",
+      "documents": {
+        "Check": {
+          "category": "connectivity_test",
+          "file_content": "# key {{ params.zip }}\nprint('ok')\n",
+          "file_path": "../../../docs/check.py.j2",
+          "mime_type": "python"
+        },
+        "Data": {
+          "category": "description",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/6667b2d1aab6a00caa5aee5af8ad9f1465e567abf1c209d15727d57b3e8f6e5f.txt",
+          "file_path": "data.txt",
+          "mime_type": "text"
+        },
+        "Example": {
+          "category": "code_example",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/2d22b4589c3994d6586eea7262ec385d3878e6735146ec000b8f132d7b42f452.j2",
+          "file_path": "../../../docs/example.py.j2",
+          "mime_type": "python"
+        },
+        "Guide": {
+          "category": "usage_example",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/921f87e3277e2d39bd5e75fddf1108786a9d4fc4f0145e6e301fa67b388cab14.md",
+          "file_path": "../../../docs/guide.md",
+          "mime_type": "markdown"
+        },
+        "List": {
+          "category": "description",
+          "external_url": "https://acme.example/x",
+          "meta": {
+            "items": [
+              {
+                "external_url": "${UNITYSVC_S3_BASE_URL}/6667b2d1aab6a00caa5aee5af8ad9f1465e567abf1c209d15727d57b3e8f6e5f.txt",
+                "file_path": "data.txt"
+              }
+            ]
+          },
+          "mime_type": "url"
+        },
+        "Shared": {
+          "category": "connectivity_test",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/4726de74e6ad02ddb5decee701960c06c6fd91a871f95238350941eed7dbb22a.j2",
+          "file_path": "../../../docs/shared.sh.j2",
+          "mime_type": "bash"
+        },
+        "Terms of Service": {
+          "category": "terms_of_service",
+          "external_url": "https://acme.example/tos",
+          "is_public": true,
+          "mime_type": "url"
+        }
+      },
+      "list_price": {
+        "price": "1.00",
+        "type": "constant"
+      },
+      "name": "acme/alpha",
+      "status": "ready",
+      "user_access_interfaces": {
+        "api": {
+          "access_method": "http",
+          "base_url": "${API_GATEWAY_BASE_URL}/acme/alpha",
+          "documents": {
+            "Note": {
+              "category": "description",
+              "file_content": "note ${API_GATEWAY_BASE_URL}/acme/alpha",
+              "file_path": "note.txt",
+              "mime_type": "text"
+            }
+          }
+        }
+      }
+    },
+    "offering": {
+      "details": {
+        "context_length": 1
+      },
+      "display_name": "Alpha",
+      "documents": {
+        "Company Logo": {
+          "category": "logo",
+          "external_url": "https://cdn.acme.example/logo.svg",
+          "is_public": true,
+          "mime_type": "svg"
+        },
+        "Instance spec": {
+          "category": "instance_spec",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/c5891ae2c2e564b24a971207295fed3fd4bcd12b1e906b6128f24ca6457d581f.yaml",
+          "file_path": "compose.yaml",
+          "is_public": false,
+          "meta": {
+            "format": "compose"
+          },
+          "mime_type": "text"
+        },
+        "Readme": {
+          "category": "description",
+          "file_content": "acme / acme/alpha /  {\"context_length\": 1} |False",
+          "file_path": "../../../docs/readme.txt",
+          "mime_type": "text"
+        }
+      },
+      "name": "acme/alpha",
+      "service_type": "llm",
+      "status": "ready",
+      "upstream_access_config": {
+        "default": {
+          "access_method": "http",
+          "base_url": "https://api.acme.example"
+        }
+      }
+    },
+    "provider": {
+      "contact_email": "ops@acme.example",
+      "display_name": "Acme",
+      "documents": {
+        "Company Logo": {
+          "category": "logo",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0.png",
+          "file_path": "../../../docs/logo.png",
+          "is_public": true,
+          "mime_type": "png"
+        },
+        "Terms of Service": {
+          "category": "terms_of_service",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/921f87e3277e2d39bd5e75fddf1108786a9d4fc4f0145e6e301fa67b388cab14.md",
+          "file_path": "../../../docs/guide.md",
+          "is_public": true,
+          "mime_type": "markdown"
+        }
+      },
+      "homepage": "https://acme.example",
+      "name": "acme",
+      "status": "ready"
+    }
+  },
+  "specs/acme/beta": {
+    "listing": {
+      "documents": {
+        "Company Logo": {
+          "category": "logo",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/f502af1820bfc04f67ff9daac2ae7a392e23c7cb6c3dfa5422db05fd9538be19.svg",
+          "file_path": "logo.svg",
+          "is_public": true,
+          "mime_type": "svg"
+        },
+        "Example": {
+          "category": "code_example",
+          "external_url": "${UNITYSVC_S3_BASE_URL}/2d22b4589c3994d6586eea7262ec385d3878e6735146ec000b8f132d7b42f452.j2",
+          "file_path": "../../../docs/example.py.j2",
+          "mime_type": "python"
+        }
+      },
+      "list_price": {
+        "price": "2.00",
+        "type": "constant"
+      },
+      "name": "acme/beta",
+      "status": "ready"
+    },
+    "offering": {
+      "display_name": "Beta",
+      "documents": {},
+      "name": "acme/beta",
+      "service_type": "llm",
+      "status": "ready",
+      "upstream_access_config": {
+        "default": {
+          "access_method": "http",
+          "base_url": "https://api.acme.example"
+        }
+      }
+    },
+    "provider": {
+      "contact_email": "ops@acme.example",
+      "display_name": "Acme",
+      "documents": {},
+      "homepage": "https://acme.example",
+      "name": "acme",
+      "status": "ready"
+    }
+  }
+}

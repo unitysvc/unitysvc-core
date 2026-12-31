@@ -1,0 +1,9 @@
+{
+  "contact_email": "ops@acme.example",
+  "display_name": "Acme",
+  "homepage": "https://acme.example",
+  "logo": "../../../docs/logo.png",
+  "name": "acme",
+  "status": "ready",
+  "terms_of_service": "../../../docs/guide.md"
+}

@@ -1,0 +1,24 @@
+{
+  "details": {
+    "context_length": 1
+  },
+  "display_name": "Alpha",
+  "documents": {
+    "Readme": {
+      "category": "description",
+      "file_path": "../../../docs/readme.txt.j2",
+      "mime_type": "text"
+    }
+  },
+  "instance_spec": "compose.yaml",
+  "logo": "https://cdn.acme.example/logo.svg",
+  "name": "acme/alpha",
+  "service_type": "llm",
+  "status": "ready",
+  "upstream_access_config": {
+    "default": {
+      "access_method": "http",
+      "base_url": "https://api.acme.example"
+    }
+  }
+}

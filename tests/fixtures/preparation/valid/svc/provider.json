@@ -1,0 +1,8 @@
+{
+  "contact_email": "ops@acme.example",
+  "display_name": "Acme",
+  "homepage": "https://acme.example",
+  "name": "acme",
+  "status": "ready",
+  "time_created": "2026-01-01T00:00:00Z"
+}

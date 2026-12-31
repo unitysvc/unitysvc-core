@@ -1,0 +1,61 @@
+{
+  "display_name": "Alpha",
+  "documents": {
+    "Check": {
+      "category": "connectivity_test",
+      "file_path": "../../../docs/check.py.j2",
+      "mime_type": "python"
+    },
+    "Data": {
+      "category": "description",
+      "file_path": "data.txt",
+      "mime_type": "text"
+    },
+    "Example": {
+      "category": "code_example",
+      "file_path": "../../../docs/example.py.j2",
+      "mime_type": "python"
+    },
+    "Guide": {
+      "category": "usage_example",
+      "file_path": "../../../docs/guide.md",
+      "mime_type": "markdown"
+    },
+    "List": {
+      "category": "description",
+      "external_url": "https://acme.example/x",
+      "meta": {
+        "items": [
+          {
+            "file_path": "data.txt"
+          }
+        ]
+      },
+      "mime_type": "url"
+    },
+    "Shared": {
+      "category": "connectivity_test",
+      "file_path": "../../../docs/shared.sh.j2",
+      "mime_type": "bash"
+    }
+  },
+  "list_price": {
+    "price": "1.00",
+    "type": "constant"
+  },
+  "status": "ready",
+  "terms_of_service": "https://acme.example/tos",
+  "user_access_interfaces": {
+    "api": {
+      "access_method": "http",
+      "base_url": "${API_GATEWAY_BASE_URL}/acme/alpha",
+      "documents": {
+        "Note": {
+          "category": "description",
+          "file_path": "note.txt.j2",
+          "mime_type": "text"
+        }
+      }
+    }
+  }
+}

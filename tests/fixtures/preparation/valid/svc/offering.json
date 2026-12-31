@@ -1,0 +1,31 @@
+{
+  "description": "d",
+  "display_name": "Svc",
+  "name": "svc",
+  "service_type": "content",
+  "status": "ready",
+  "summary": "s",
+  "time_created": "2026-01-01T00:00:00Z",
+  "upstream_access_config": {
+    "default": {
+      "access_method": "http",
+      "base_url": "https://api.acme.example",
+      "params": {
+        "schema": {
+          "properties": {
+            "zip": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "zip"
+          ],
+          "type": "object"
+        },
+        "testing_defaults": {
+          "zip": "12345"
+        }
+      }
+    }
+  }
+}

@@ -9,8 +9,7 @@ It intentionally does **not** include any CLI, HTTP client, or
 audience-specific helpers. Those live in the corresponding packages:
 
 - `unitysvc-sellers` — seller SDK + `usvc_seller` CLI, catalog builders
-  (`populate_from_iterator`, `render_template_file`,
-  `convert_convenience_fields_to_documents`, etc.)
+  (`populate_from_iterator`, `render_template_file`, etc.)
 - `unitysvc` — customer SDK + `usvc` CLI
 - `unitysvc-admin` — admin CLI
 
@@ -39,6 +38,7 @@ src/unitysvc_core/
 │   └── service_group_v1.py
 ├── schema/                # Generated JSON schemas (run scripts/generate_schemas.py; CI enforces sync)
 ├── instance_spec.py       # validate_instance_spec / compile_instance_spec (Compose)
+├── preparation.py         # spec files -> upload payload + files to store (no API calls)
 ├── validator.py           # DataValidator — per-file schema validation,
 │                          # union-field reference checks, API-key secret
 │                          # scanning, Jinja2 syntax validation, etc.
@@ -52,8 +52,7 @@ src/unitysvc_core/
 - **CLI code** — `typer`, `rich`, no entry points
 - **HTTP clients** — no `httpx`, no API wrappers
 - **Seller catalog builders** — `populate_from_iterator`,
-  `render_template_file`, `convert_convenience_fields_to_documents`,
-  `execute_script_content` live in `unitysvc-sellers`
+  `render_template_file`, `execute_script_content` live in `unitysvc-sellers`
 - **Seller-catalog-layout validation** — `validate_provider_status`,
   `validate_all_service_directories`, `resolve_provider_name`,
   `resolve_service_name_for_listing` live in `unitysvc-sellers`
